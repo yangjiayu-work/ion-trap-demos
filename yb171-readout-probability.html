@@ -274,7 +274,8 @@
     const { left, right } = horizontalBounds(bounds.width);
     setTime((event.clientX - bounds.left - left) / (right - left) * models[state.mode].max);
   });
-  setMode("drive");
+  const initialMode = new URLSearchParams(location.search).get("scene");
+  setMode(initialMode === "readout" ? "readout" : "drive");
   new ResizeObserver(render).observe(chart);
 })();
 </script>

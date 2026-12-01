@@ -616,7 +616,8 @@
   id("photon-once").addEventListener("click", () => runPhotons(1));
   id("photon-batch").addEventListener("click", () => { cancelAnimationFrame(animation); runPhotons(1000); });
   id("photon-show").addEventListener("click", () => runPhotons(0, true));
-  selectStation("chain");
+  const initialStation = new URLSearchParams(location.search).get("scene");
+  selectStation(["gate", "shuttle", "photon"].includes(initialStation) ? initialStation : "chain");
   new ResizeObserver(draw).observe(canvas);
 })();
 </script>

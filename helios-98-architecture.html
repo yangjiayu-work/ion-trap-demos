@@ -705,6 +705,8 @@
       id(key).append(opt);
     }
   }
+  const initialScene = new URLSearchParams(location.search).get("scene");
+  if (initialScene === "pair-12-73") state.pair = [12, 73];
   syncChoices();
   id("ion-a").addEventListener("change",event=>chooseIon(0,Number(event.target.value)));
   id("ion-b").addEventListener("change",event=>chooseIon(1,Number(event.target.value)));
@@ -732,7 +734,8 @@
   function resetBatches(){state.pairs=shuffledPairs();state.batch=0;state.rounds=Array(Math.ceil(state.pairs.length/PER_BATCH)).fill(0);}
   id("batch-reset").addEventListener("click",()=>{resetBatches();batchStatus();draw();});
   resetBatches();
-  selectMode("pair");
+  selectMode(initialScene === "batch" ? "batch" : "pair");
+  if (initialScene === "laser") setLens(true, "gate");
   new ResizeObserver(draw).observe(canvas);
 })();
 </script>
