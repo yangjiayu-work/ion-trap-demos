@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用光子連接兩個離子阱｜離子阱互動演示</title>
+<style>
+  :root{font:100%/1.58 "Microsoft JhengHei",system-ui,sans-serif;color:#17392f;background:#f3f4ec}
+  *{box-sizing:border-box}body{margin:0}main{max-width:1140px;margin:auto;padding:25px clamp(16px,4vw,52px) 40px}
+  a{color:#1a6951;text-underline-offset:.23em}header{margin:25px 0 24px}h1{font-size:clamp(1.9rem,4.6vw,3.25rem);letter-spacing:-.045em;line-height:1.13;margin:0 0 10px}p{margin:0}
+  .workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(265px,1fr);background:#fff;border:1px solid #ccd8ca;border-radius:18px;overflow:hidden}
+  figure{margin:0;background:#112f29;color:#e6f4e8;padding:16px;display:flex;flex-direction:column;justify-content:center}
+  svg{width:100%;height:auto;display:block}svg text{font-family:inherit;text-anchor:middle;fill:#ecf8ee;font-size:20px}svg .small{font-size:16px;fill:#b8d6c6}
+  .wire{fill:none;stroke:#668e80;stroke-width:3}.ion{fill:#9df0c7;stroke:#d0ffdf;stroke-width:2}.sensor{fill:#214b40;stroke:#7ca98d;stroke-width:2}.hit .sensor{fill:#997232;stroke:#ffcf73;stroke-width:4}.lamp{fill:#739386}.hit .lamp{fill:#ffda85}
+  figcaption{font-size:.85rem;color:#c7e3d1;text-align:center;margin-top:5px}aside{padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;gap:13px}h2{font-size:1.4rem;line-height:1.35;margin:0}#progress{font-size:.85rem;color:#426455;font-weight:bold}
+  fieldset{margin:0;padding:0;border:none}legend{font-weight:700;margin-bottom:5px}label{display:inline-block;margin:0 9px 4px 0;cursor:pointer}input{accent-color:#16694f}
+  .buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:auto;padding-top:6px}button{font:inherit;font-weight:700;color:#fff;background:#16644c;border:1px solid #16644c;border-radius:9px;padding:9px 16px;cursor:pointer}button.secondary{background:#fff;color:#225740}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #dc9f38;outline-offset:3px}
+  #outcome{font-weight:bold;color:#275f49}#outcome:empty{display:none}.sources{font-size:.85rem;margin-top:16px;color:#516657}.sources a{margin-right:12px}
+  @media(max-width:760px){.workspace{grid-template-columns:1fr}figure{padding:10px}aside{min-height:280px}.sources a{display:inline-block}}
+</style>
+</head>
+<body><main>
+<a href="index.html">← 演示首頁</a>
+<header><h1>用光子連接兩個離子阱</h1><p>兩顆鐿離子各自留在原地。沿著光路走一次，看看哪一種偵測訊號可以宣告它們糾纏。</p></header>
+<section class="workspace" aria-label="光子連線實驗">
+<figure>
+<svg viewBox="0 0 600 367" role="img" aria-labelledby="diagramTitle diagramDesc">
+<title id="diagramTitle">兩個離子阱、分光器與兩個偵測器</title>
+<desc id="diagramDesc">A、B 離子各在一個阱內，發出的光往中央分光器傳播，再從兩個輸出口通向偵測器。</desc>
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#305146"/></pattern></defs>
+<rect width="600" height="367" fill="url(#grid)" rx="14"/>
+<path class="wire" d="M96 88 L300 189 L504 290 M504 88 L300 189 L96 290"/>
+<g transform="translate(96 88)"><text y="-45">離子阱 A</text><rect class="sensor" x="-49" y="-27" width="98" height="54" rx="22"/><circle class="ion" r="10"/></g>
+<g transform="translate(504 88)"><text y="-45">離子阱 B</text><rect class="sensor" x="-49" y="-27" width="98" height="54" rx="22"/><circle class="ion" r="10"/></g>
+<text x="300" y="135">50:50 分光器</text><rect x="282" y="171" width="36" height="36" rx="4" fill="#53766d" stroke="#b7dfd0" stroke-width="2"/><path d="M281 189h38" stroke="#d4eee2" stroke-width="4"/>
+<g id="det1" transform="translate(96 292)"><rect class="sensor" x="-50" y="-22" width="100" height="44" rx="9"/><circle class="lamp" cx="-28" r="5"/><text x="10" y="7">D1</text><text class="small" y="48">偵測器 1</text></g>
+<g id="det2" transform="translate(504 292)"><rect class="sensor" x="-50" y="-22" width="100" height="44" rx="9"/><circle class="lamp" cx="-28" r="5"/><text x="10" y="7">D2</text><text class="small" y="48">偵測器 2</text></g>
+<g id="packets" fill="#ffd078" stroke="#ffeaaf" stroke-width="2"><circle id="pa" r="7"/><circle id="pb" r="7"/></g>
+<text id="inset" x="300" y="332" fill="#ffdb92"></text>
+</svg>
+<figcaption>綠點是離子，金點是光子波包。光路與播放時間為示意。</figcaption>
+</figure>
+<aside>
+<fieldset id="cases"><legend>選擇偵測情境</legend>
+<label><input type="radio" name="mode" value="pair" checked> 兩端各收到一個</label>
+<label><input type="radio" name="mode" value="single"> 只收到一個</label></fieldset>
+<div aria-live="polite" aria-atomic="true"><p id="progress"></p><h2 id="heading"></h2><p id="detail"></p><p id="outcome"></p></div>
+<div class="buttons"><button id="next"></button><button id="back" class="secondary">上一步</button><button id="reset" class="secondary">重來</button></div>
+</aside></section>
+<p class="sources">依 Moehring 等人的雙光子方案繪製。兩種情境供逐步比較，實驗成功率另受集光與偵測效率影響。
+<a href="https://doi.org/10.1038/nature06118">2007 遠端糾纏實驗</a><a href="https://doi.org/10.1126/science.1231298">2013 離子阱擴展綜述</a></p>
+</main><script>
+const get=id=>document.getElementById(id);
+const steps=[
+  ["兩個模組，各準備一顆離子","A 和 B 各有自己的離子阱。實驗中兩阱相隔約 1 公尺。先準備離子，再讓兩端同時受到短雷射脈衝激發。","激發兩顆離子"],
+  ["兩顆離子各發出一個光子","離子放光後可能落在 0 或 1。兩種可能分別伴隨不同頻率的光，因此每顆離子的內部狀態與它發出的光子糾纏。","送到分光器"],
+  ["兩個光子在分光器相遇","調好光路，使兩個波包同時重疊。每一端的光都可以透射或反射。若兩個出口各收到一個光子，來自 A、B 的兩種配對方式無法區分，對應的機率振幅會干涉。","查看偵測訊號"]
+];
+let stage=0,mode="pair",reading="",frame=0;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+function place(dot,x,y){dot.setAttribute("cx",x);dot.setAttribute("cy",y)}
+function draw(animate){
+  cancelAnimationFrame(frame);
+  const a=get("pa"),b=get("pb"),pair=mode==="pair",started=performance.now();
+  const pos=(dot,start,end,t)=>place(dot,start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t);
+  const routes=stage===1?[[[96,88],[178,129]],[[504,88],[422,129]]]:stage===2?[[[178,129],[296,187]],[[422,129],[304,187]]]:[[[300,189],[96,290]],[[300,189],[504,290]]];
+  get("packets").style.display=stage===0?"none":"";
+  function tick(now){
+    const t=animate&&!reduce.matches?Math.min(1,(now-started)/800):1;
+    pos(a,...routes[0],t);pos(b,...routes[1],t);
+    a.style.opacity=stage>=3&&t===1?0:1;b.style.opacity=stage>=3?(pair?(t===1?0:1):0):1;
+    get("det1").classList.toggle("hit",stage>=3&&t===1);
+    get("det2").classList.toggle("hit",stage>=3&&pair&&t===1);
+    if(t<1)frame=requestAnimationFrame(tick);
+  }
+  tick(started);
+}
+function show(animate=false){
+  const pair=mode==="pair";
+  let info=steps[stage];
+  if(stage===3)info=pair?["兩端在同一時間窗各響一次","這叫符合偵測。在這套理想光路中，這個訊號選出了反對稱的雙光子成分。因為每顆光子原先都與各自的離子糾纏，留下的兩顆離子也被投影到同一個 Bell 態。","讀出兩顆離子"]:["只有 D1 響，這次無法宣告成功","只看到一次點擊，另一顆光子可能在收集或傳輸途中遺失。這筆紀錄不足以確認遠端糾纏，實驗要重新準備兩顆離子，再試一次。","重新準備"];
+  if(stage===4)info=["讀出這一對離子","在 0／1 基底讀出理想的反對稱 Bell 態，可能得到 01 或 10，各佔一半。這是一次模擬讀值；實驗要重複準備並改變量測基底，才能驗證糾纏。","重新準備"];
+  get("heading").textContent=info[0];get("detail").textContent=info[1];get("next").textContent=info[2];
+  get("progress").textContent=stage===4?"離子讀出":"步驟 "+(stage+1)+" / 4";
+  get("outcome").textContent=stage===3&&pair?"理想離子態　(|01⟩ − |10⟩) / √2":stage===4?"本次讀出　A = "+reading[0]+"，B = "+reading[1]:"";
+  get("inset").textContent=stage>=3?(pair?"符合偵測":"單一點擊"):"";
+  get("back").disabled=stage===0||stage===4;get("reset").disabled=stage===0;draw(animate);
+}
+get("next").onclick=()=>{
+  if(stage===4||(stage===3&&mode==="single"))stage=0;
+  else {stage++;if(stage===4)reading=Math.random()<.5?"01":"10"}
+  show(stage>0&&stage<4);
+};
+get("back").onclick=()=>{stage--;show()};
+get("reset").onclick=()=>{stage=0;show()};
+get("cases").onchange=event=>{mode=event.target.value;stage=0;show()};
+show();
+</script></body></html>
