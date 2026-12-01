@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>離子阱實驗｜Monroe &amp; Kim 2013</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg:#f4f4ed; --paper:#fffefa; --ink:#1a2b28; --muted:#4e645d; --line:#d6dfd5;
+    --green:#0d6853; --mint:#e4f1e8; --night:#101c28; --night-line:#283d4d; --night-ink:#eef6f4;
+    font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); }
+  .shell { width:min(1250px,calc(100% - 60px)); margin:auto; }
+  header { border-bottom:1px solid var(--line); }
+  .bar { min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { font-size:14px; font-weight:750; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .brand::before { content:""; width:9px; height:9px; background:var(--green); transform:rotate(45deg); }
+  a { color:var(--green); text-underline-offset:4px; }
+  .bar a { font-size:13px; white-space:nowrap; }
+  .intro { padding:24px 0 18px; }
+  h1 { margin:0; font-size:clamp(33px,4.3vw,55px); letter-spacing:-.045em; line-height:1.16; }
+  h2,h3,p { margin:0; }
+  p { line-height:1.6; }
+  .intro p { margin-top:8px; color:var(--muted); font-size:15px; }
+  nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:13px; }
+  button,select,input { font:inherit; }
+  button,select { cursor:pointer; background:var(--paper); border:1px solid var(--line); border-radius:7px; color:var(--ink); }
+  button:hover,select:hover { border-color:#7ba194; }
+  button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid #258775; outline-offset:3px; }
+  button:disabled { opacity:.48; cursor:default; }
+  .nav-button { text-align:left; min-height:53px; padding:7px 11px; font-size:15px; font-weight:650; }
+  .nav-button small { display:block; font-size:11px; font-weight:500; color:var(--muted); }
+  .nav-button[aria-current="true"] { border-color:#1b5145; background:#1b5145; color:#f6fffa; }
+  .nav-button[aria-current="true"] small { color:#b9ddcf; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:14px; align-items:stretch; }
+  .stage { background:var(--night); color:var(--night-ink); border-radius:15px; overflow:hidden; min-width:0; }
+  .stage-head { padding:16px 19px 0; display:flex; gap:10px; justify-content:space-between; align-items:flex-start; }
+  h2 { font-size:19px; }
+  .figure { color:#c0d7d3; font-size:12px; }
+  canvas { display:block; width:100%; height:clamp(257px,33vw,410px); }
+  .stage-footer { border-top:1px solid var(--night-line); padding:12px 19px; min-height:47px; font-size:13px; color:#cadcdd; }
+  .control { min-width:0; display:flex; flex-direction:column; gap:13px; padding:17px; background:var(--paper); border:1px solid var(--line); border-radius:15px; }
+  .control h2 { margin-bottom:7px; }
+  .lead,.hint { font-size:13px; color:var(--muted); }
+  .field { margin-top:14px; }
+  .label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px; font-weight:650; }
+  output,.statistics dd { color:var(--green); font:650 14px ui-monospace,Consolas,monospace; }
+  input[type="range"] { display:block; width:100%; margin:8px 0 4px; accent-color:var(--green); }
+  select { margin-top:6px; padding:6px 8px; width:100%; font-size:14px; }
+  .buttons { display:flex; flex-wrap:wrap; gap:6px; margin-top:11px; }
+  .buttons button { min-height:35px; padding:6px 9px; font-size:13px; }
+  .buttons button[aria-pressed="true"] { border-color:#8eb8a7; background:var(--mint); color:#155644; }
+  .buttons .primary { background:var(--green); color:white; border-color:var(--green); }
+  .statistics { display:grid; gap:6px; margin:14px 0 0; padding-top:11px; border-top:1px solid var(--line); font-size:13px; }
+  .statistics div { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .statistics dd { margin:0; text-align:right; }
+  .notes { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0 27px; }
+  .notes section { min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:11px; padding:12px 14px; }
+  .notes h3 { font-size:14px; margin-bottom:5px; }
+  .notes p { font-size:13px; color:var(--muted); }
+  .notes .links { margin-top:7px; display:flex; gap:6px 12px; flex-wrap:wrap; }
+  @media(max-width:920px) { .shell { width:calc(100% - 36px); } .layout { grid-template-columns:minmax(0,1fr) 275px; } }
+  @media(max-width:720px) {
+    .shell { width:calc(100% - 24px); }
+    .bar .authors { display:none; }
+    nav { grid-template-columns:1fr 1fr; }
+    .layout,.notes { grid-template-columns:1fr; }
+    .stage-head,.stage-footer { padding-left:12px; padding-right:12px; }
+    canvas { height:clamp(235px,52vw,385px); }
+  }
+</style>
+</head>
+<body>
+<header><div class="shell bar">
+  <div class="brand">離子阱量子計算</div>
+  <a href="https://iontrap.duke.edu/files/2025/03/science.1231298.pdf" target="_blank" rel="noopener" aria-label="Monroe 與 Kim 的 Science 2013 論文"><span class="authors">Monroe &amp; Kim · </span>Science 2013 ↗</a>
+</div></header>
+<main class="shell">
+  <div class="intro">
+    <h1>從離子鏈到遠端糾纏</h1>
+    <p>操作教學模型，再對照 Monroe 與 Kim 綜述引用的原始量測。</p>
+  </div>
+  <nav aria-label="選擇實驗">
+    <button class="nav-button" type="button" data-station="chain" aria-current="true">離子鏈與讀出<small>圖 1</small></button>
+    <button class="nav-button" type="button" data-station="gate" aria-current="false">振動介導的糾纏<small>圖 2A</small></button>
+    <button class="nav-button" type="button" data-station="shuttle" aria-current="false">QCCD 搬運<small>圖 2B–D</small></button>
+    <button class="nav-button" type="button" data-station="photon" aria-current="false">遠端光子糾纏<small>圖 2E–F</small></button>
+  </nav>
+  <div class="layout">
+    <section class="stage" aria-labelledby="stage-title">
+      <div class="stage-head"><h2 id="stage-title">真空中的鐿離子鏈</h2><span class="figure" id="figure">圖 1A、1C｜示意</span></div>
+      <canvas id="scene" role="img" aria-label="鐿離子鏈和螢光讀出"></canvas>
+      <p class="stage-footer" id="scene-status" role="status"></p>
+    </section>
+    <section class="control" aria-label="實驗控制">
+      <div id="chain-panel">
+        <h2>離子鏈與讀出</h2>
+        <p class="lead">改變離子數，再選擇標記離子的內部態。</p>
+        <div class="field">
+          <label class="label" for="ion-count">離子數 <output id="ion-count-value">20</output></label>
+          <input type="range" id="ion-count" min="1" max="20" value="20">
+        </div>
+        <div class="field">
+          <span class="label">標記離子的初態</span>
+          <div class="buttons" role="group" aria-label="標記離子的初態">
+            <button type="button" data-ion-state="0" aria-pressed="false">|0⟩ · F = 0</button>
+            <button type="button" data-ion-state="1" aria-pressed="true">|1⟩ · F = 1</button>
+          </div>
+        </div>
+        <div class="buttons"><button type="button" class="primary" id="read-ion" aria-pressed="false">開啟 369.53 nm 讀出雷射</button></div>
+        <p class="hint">切換初態，觀察標記離子會不會發亮。其餘離子固定在亮態。</p>
+        <div class="buttons"><button type="button" id="compare-counts">模擬讀出各 100 次</button></div>
+        <dl class="statistics" id="readout-counts" aria-live="polite" hidden>
+          <div><dt>初態 |1⟩ 平均光子數</dt><dd id="bright-count"></dd></div>
+          <div><dt>初態 |0⟩ 平均光子數</dt><dd id="dark-count"></dd></div>
+        </dl>
+      </div>
+      <div id="gate-panel" hidden>
+        <h2>振動介導的糾纏</h2>
+        <p class="lead">雷射施加依量子態而變的力。兩顆離子透過共同振動累積相位。</p>
+        <div class="field">
+          <label class="label" for="gate-angle">完整閘的交互作用角 φ <output id="gate-angle-value">90°</output></label>
+          <input type="range" id="gate-angle" min="0" max="90" step="5" value="90">
+        </div>
+        <div class="buttons"><button type="button" class="primary" id="play-gate">播放一個脈衝</button></div>
+        <div class="field">
+          <span class="label">選擇脈衝後的測量基底</span>
+          <div class="buttons" role="group" aria-label="測量基底">
+            <button type="button" data-gate-basis="z" aria-pressed="true">Z ⊗ Z</button>
+            <button type="button" data-gate-basis="xy" aria-pressed="false">X ⊗ Y</button>
+          </div>
+        </div>
+        <dl class="statistics">
+          <div><dt id="gate-label-zero">機率 P(00)</dt><dd id="gate-zero"></dd></div>
+          <div><dt id="gate-label-one">機率 P(11)</dt><dd id="gate-one"></dd></div>
+        </dl>
+        <p class="hint">切到 X ⊗ Y，可以看出相干的量子態與隨機混合的差別。</p>
+      </div>
+      <div id="shuttle-panel" hidden>
+        <h2>QCCD 離子搬運</h2>
+        <p class="lead">選一對在不同儲存區的離子，沿接點搬到同一個操作區。</p>
+        <div class="field">
+          <label class="label" for="pair">目標離子</label>
+          <select id="pair"><option value="0">A 與 C</option><option value="1">B 與 D</option></select>
+        </div>
+        <div class="buttons">
+          <button type="button" class="primary" id="shuttle-next">分離與搬運</button>
+          <button type="button" id="shuttle-reset">重置路徑</button>
+        </div>
+        <dl class="statistics"><div><dt>目前階段</dt><dd id="shuttle-step"></dd></div></dl>
+      </div>
+      <div id="photon-panel" hidden>
+        <h2>遠端光子糾纏</h2>
+        <p class="lead">兩端各送出一顆光子。兩個偵測器符合計數時，宣告離子糾纏成功。</p>
+        <div class="field">
+          <label class="label" for="collection">每端光子收集效率 F <output id="collection-value"></output></label>
+          <input type="range" id="collection" min="1" max="30" value="10">
+        </div>
+        <div class="field">
+          <label class="label" for="detector">單光子偵測效率 η <output id="detector-value"></output></label>
+          <input type="range" id="detector" min="10" max="100" step="5" value="20">
+        </div>
+        <div class="buttons">
+          <button type="button" class="primary" id="photon-batch">模擬 1,000 次</button>
+          <button type="button" id="photon-once">試一次</button>
+          <button type="button" id="photon-show">看成功路徑</button>
+        </div>
+        <dl class="statistics">
+          <div><dt>理論單次成功率</dt><dd id="photon-probability"></dd></div>
+          <div><dt>1,000 次預期成功數</dt><dd id="photon-expected"></dd></div>
+          <div><dt>累計成功／嘗試</dt><dd id="photon-count"></dd></div>
+        </dl>
+      </div>
+    </section>
+  </div>
+  <div class="notes">
+    <section><h3>原始實驗怎麼量</h3><p id="evidence"></p><p class="links" id="source-links"></p></section>
+    <section><h3>演示模型</h3><p id="model"></p></section>
+  </div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const id = name => document.getElementById(name);
+  const canvas = id("scene");
+  const ctx = canvas.getContext("2d");
+  const paper = "https://iontrap.duke.edu/files/2025/03/science.1231298.pdf";
+  const colors = {
+    ink: "#e5f1f3", soft: "#a5bbc8", grid: "#253948", gray: "#607885",
+    mint: "#89f1c8", blue: "#8abfff", peach: "#ffbf89", cyan: "#9ce7ef"
+  };
+  const content = {
+    chain: {
+      title: "真空中的鐿離子鏈", figure: "圖 1A、1C",
+      evidence: "綜述圖 1A 的照片顯示 20 顆 ¹⁷¹Yb⁺ 排成一列。要看量子態讀出的實驗，請看 Olmschenk 等人圖 7(a)。研究者反覆製備 |0⟩ 或 |1⟩，在 1 毫秒內收集光子，得到兩組光子計數直方圖。",
+      model: "位置由一維諧和位能與庫侖斥力算出。模擬計數採泊松分布，亮、暗態的平均值分別設為 12、0.25 光子／次。這些是示意參數。",
+      links: [["綜述圖 1A、1C", paper + "#page=2"], ["實測光子計數：Olmschenk 圖 7(a)", "https://iontrap.duke.edu/files/2025/03/PRA_76_052314_Olmschenk_YbQubit.pdf#page=5"], ["四桿保羅阱演示", "ion-trap-demo.html"], ["讀出機率演示", "yb171-readout-probability.html"]]
+    },
+    gate: {
+      title: "共同振動如何介導糾纏", figure: "圖 2A",
+      evidence: "綜述圖 2A 畫的是閘的原理。Benhelm 等人在兩顆鈣離子上做閘後，改變分析脈衝的相位，觀察兩位元結果的奇偶振盪，再由量測推得 Bell 態保真度 99.3(1)%。",
+      model: "理想 XX 閘從 |00⟩ 出發。右圖比較相干輸出與具有相同 Z 基底機率的隨機混合。X ⊗ Y 分別沿 X、Y 軸測量兩顆離子，顯示結果正負號相同或相反的機率。",
+      links: [["綜述圖 2A", paper + "#page=3"], ["實測奇偶振盪：Benhelm 圖 2(b)", "https://arxiv.org/pdf/0803.2798#page=15"]]
+    },
+    shuttle: {
+      title: "把指定離子送到操作區", figure: "圖 2B–D",
+      evidence: "圖 2B 是整個 QCCD 的概念圖。對應圖 2C 的 Blakestad 實驗實際測量接點搬運增加了多少振動能量。例：一顆 ⁹Be⁺ 走 E–C–F–C–E，910 微秒完成，軸向平均增加 0.18 ± 0.02 個振動量子。",
+      model: "動畫把分離、搬運、合併、協同冷卻與做閘串成一個架構例子。路徑與速度採示意值。0.18 個振動量子是原始搬運實驗的數據。",
+      links: [["綜述概念與裝置圖 2B–D", paper + "#page=3"], ["實測搬運加熱：Blakestad 表 I", "https://tf.nist.gov/general/pdf/2561.pdf#page=10"], ["可程式化 QCCD 整機實驗（2021）", "https://www.nature.com/articles/s41586-021-03318-4"]]
+    },
+    photon: {
+      title: "兩道光子訊號宣告成功", figure: "圖 2E–F",
+      evidence: "綜述圖 2F 畫的是符合偵測的原理。Moehring 等人以雙光子訊號篩選試驗，再改變兩端離子的測量基底、量到奇偶振盪，得到遠端糾纏態保真度 0.63 ± 0.03。",
+      model: "模型採相同的兩端效率、理想模式匹配、每端激發成功率為 1，成功率 p = (Fη)²/2。「看成功路徑」只播放指定的成功情境，試驗統計由另外兩個按鈕更新。",
+      links: [["綜述圖 2E–F", paper + "#page=3"], ["符合偵測模型", paper + "#page=4"], ["實測遠端離子相關性：Moehring 圖 3–4", "https://iontrap.duke.edu/files/2025/03/nature06118.pdf#page=3"]]
+    }
+  };
+  const state = {
+    station: "chain", ionCount: 20, ionState: 1, laser: false,
+    gateAngle: 90, gateProgress: 1, gateBasis: "z",
+    pair: 0, shuttleStep: 0, shuttleProgress: 1,
+    collection: 10, detector: 20, successes: 0, attempts: 0, photonResult: null, photonProgress: 1
+  };
+  const cache = new Map();
+  let animation = 0;
+  let scale = 1;
+  let compact = false;
+
+  function animate(update, duration, done = () => {}) {
+    cancelAnimationFrame(animation);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      update(1); draw(); done(); return;
+    }
+    const start = performance.now();
+    function frame(now) {
+      const progress = Math.max(0, Math.min(1, (now - start) / duration));
+      update(progress); draw();
+      if (progress < 1) animation = requestAnimationFrame(frame);
+      else done();
+    }
+    animation = requestAnimationFrame(frame);
+  }
+  function line(a, b, color, width = 1, dash = []) {
+    ctx.beginPath(); ctx.setLineDash(dash); ctx.moveTo(...a); ctx.lineTo(...b);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); ctx.setLineDash([]);
+  }
+  function circle(x, y, radius, fill, stroke, width = 1) {
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+  }
+  function label(value, x, y, color = colors.soft, size = 18, align = "left") {
+    const textSize = Math.max(size, 10 / scale);
+    ctx.font = textSize + "px 'Microsoft JhengHei', system-ui, sans-serif";
+    ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = align;
+    ctx.fillText(value, x, y);
+  }
+  function rect(x, y, width, height, radius, fill, stroke) {
+    ctx.beginPath(); ctx.roundRect(x, y, width, height, radius);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  function glow(x, y, radius, color) {
+    const gradient = ctx.createRadialGradient(x, y, 1, x, y, 3.4 * radius);
+    gradient.addColorStop(0, color + "aa"); gradient.addColorStop(1, color + "00");
+    circle(x, y, 3.4 * radius, gradient);
+    circle(x, y, radius, color); circle(x - radius / 4, y - radius / 4, radius / 3, "#f0fffb");
+  }
+  function grid() {
+    for (let x = 35; x < 744; x += 33) {
+      for (let y = 28; y < 367; y += 33) circle(x, y, 1.2, colors.grid);
+    }
+  }
+  // Each coordinate is relaxed to its unique force zero with the others fixed.
+  function equilibrium(count) {
+    if (cache.has(count)) return cache.get(count);
+    const positions = Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * .62);
+    for (let sweep = 0; sweep < 140; sweep += 1) {
+      let largestChange = 0;
+      for (let i = 0; i < count; i += 1) {
+        let lower = i > 0 ? positions[i - 1] + 1e-6 : -18;
+        let upper = i + 1 < count ? positions[i + 1] - 1e-6 : 18;
+        for (let step = 0; step < 28; step += 1) {
+          const x = (lower + upper) / 2;
+          let derivative = x;
+          for (let j = 0; j < count; j += 1) {
+            if (i === j) continue;
+            const separation = x - positions[j];
+            derivative -= Math.sign(separation) / (separation * separation);
+          }
+          if (derivative > 0) upper = x;
+          else lower = x;
+        }
+        const next = (lower + upper) / 2;
+        largestChange = Math.max(largestChange, Math.abs(next - positions[i]));
+        positions[i] = next;
+      }
+      if (largestChange < 1e-7) break;
+    }
+    const centered = positions.map((z, i) => (z - positions[count - 1 - i]) / 2);
+    cache.set(count, centered);
+    return centered;
+  }
+  function drawChain() {
+    rect(54, 81, 672, 210, 79, "#142432", "#3a566a");
+    for (const y of [124, 248]) {
+      rect(104, y - 13, 572, 26, 12, "#263d4c", "#4e6c7b");
+      line([118, y - 4], [662, y - 4], "#557382", 1.4);
+    }
+    for (const x of [101, 678]) {
+      rect(x - 7, 113, 14, 145, 4, "#3e657b", "#7697aa");
+    }
+    line([75, 185], [700, 185], colors.gray, 1.2, [5, 5]);
+    label("z", 710, 186, colors.ink, 21);
+    if (state.laser) {
+      const band = ctx.createLinearGradient(0, 151, 0, 221);
+      band.addColorStop(0, "#849dff00"); band.addColorStop(.48, "#849dff3f"); band.addColorStop(1, "#849dff00");
+      rect(66, 151, 640, 70, 16, band);
+    }
+    const positions = equilibrium(state.ionCount);
+    const target = Math.floor((state.ionCount - 1) / 2);
+    const pixelsPerUnit = 62;
+    positions.forEach((z, i) => {
+      const x = 390 + z * pixelsPerUnit;
+      const bright = state.laser && (i !== target || state.ionState === 1);
+      if (bright) glow(x, 185, 6.7, colors.mint);
+      else circle(x, 185, 5.8, "#344f62", "#a1bbc8", 1.35);
+      if (i === target) circle(x, 185, 12.5, null, colors.peach, 2);
+    });
+    const x = 390 + positions[target] * pixelsPerUnit;
+    line([x, 201], [x, 304], colors.peach, 1.1, [4, 4]);
+    label("標記離子 |" + state.ionState + "⟩", x, 325, colors.peach, 21, "center");
+    if (!compact) label("真空腔與電極示意", 391, 55, colors.soft, 17, "center");
+  }
+  function gateOutcomes() {
+    const angle = state.gateAngle * Math.PI / 180;
+    if (state.gateBasis === "xy") {
+      // For cos(φ/2)|00⟩ − i sin(φ/2)|11⟩, ⟨X⊗Y⟩ = −sin φ.
+      const same = (1 - Math.sin(angle)) / 2;
+      return [{ label: "同號", coherent: same, mixture: .5 },
+        { label: "異號", coherent: 1 - same, mixture: .5 }];
+    }
+    const p11 = Math.sin(angle / 2) ** 2;
+    return [{ label: "|00⟩", coherent: 1 - p11, mixture: 1 - p11 },
+      { label: "|11⟩", coherent: p11, mixture: p11 }];
+  }
+  function drawGate() {
+    const progress = state.gateProgress;
+    label("共用振動", 222, 55, colors.ink, 22, "center");
+    label("閘後測量  " + (state.gateBasis === "xy" ? "X ⊗ Y" : "Z ⊗ Z"), 590, 55, colors.ink, 22, "center");
+    line([410, 51], [410, 326], colors.grid, 1.4);
+    const startX = 125, centerY = 200;
+    line([72, centerY], [371, centerY], colors.gray);
+    line([startX, 85], [startX, 314], colors.gray);
+    const r = 92 * Math.sqrt(state.gateAngle / 90);
+    const centerX = startX + r;
+    if (r > 0) circle(centerX, centerY, r, null, "#436278", 1.5);
+    if (r > 0 && progress > 0) {
+      ctx.beginPath(); ctx.arc(centerX, centerY, r, Math.PI, Math.PI + progress * Math.PI * 2);
+      ctx.strokeStyle = colors.blue; ctx.lineWidth = 3.4; ctx.stroke();
+    }
+    const motionAngle = Math.PI + progress * 2 * Math.PI;
+    glow(centerX + r * Math.cos(motionAngle), centerY + r * Math.sin(motionAngle), 7.5, colors.blue);
+    label("振動的相空間", 223, 336, colors.soft, 17, "center");
+    gateOutcomes().forEach(({ label: name, coherent, mixture }, i) => {
+      const y = 140 + i * 102;
+      label(name, 451, y - 19, colors.ink, 23);
+      label(Math.round(coherent * 100) + "% / " + Math.round(mixture * 100) + "%", 736, y - 19, colors.ink, 19, "right");
+      for (const [value, color, offset] of [[coherent, colors.mint, 0], [mixture, colors.gray, 19]]) {
+        rect(452, y + offset, 284, 12, 5, "#283f50");
+        if (value > .001) rect(452, y + offset, 284 * value, 12, 5, color);
+      }
+    });
+    circle(461, 333, 5, colors.mint);
+    label("相干輸出", 474, 333, colors.mint, 17);
+    circle(608, 333, 5, colors.gray);
+    label("隨機混合", 621, 333, colors.soft, 17);
+    if (!compact) label("閉合路徑 → 運動回到起點", 223, 359, colors.soft, 15, "center");
+  }
+  const sites = [[162, 101], [193, 124], [160, 271], [192, 248]];
+  const route = (index, target) => [sites[index], index < 2 ? [239, 144] : [238, 230],
+    [317, 187], [461, 187], target];
+  function along(points, t) {
+    const path = points.slice(1).map((b, i) => Math.hypot(b[0] - points[i][0], b[1] - points[i][1]));
+    let distance = path.reduce((a, b) => a + b, 0) * t;
+    for (let i = 0; i < path.length; i += 1) {
+      if (distance <= path[i] || i === path.length - 1) {
+        const f = Math.min(1, distance / path[i]);
+        return points[i].map((v, axis) => v + f * (points[i + 1][axis] - v));
+      }
+      distance -= path[i];
+    }
+    return points.at(-1);
+  }
+  function drawShuttle() {
+    const { shuttleStep: step, shuttleProgress: progress, pair } = state;
+    const chosen = pair === 0 ? [0, 2] : [1, 3];
+    const tracks = [[[124, 80], [317, 187], [459, 267]], [[124, 291], [317, 187], [459, 109]],
+      [[317, 187], [681, 187]]];
+    tracks.forEach(track => {
+      for (let i = 0; i < track.length - 1; i += 1) line(track[i], track[i + 1], "#253c4b", 24);
+      for (let i = 0; i < track.length - 1; i += 1) line(track[i], track[i + 1], "#688d9e", 1.6);
+    });
+    rect(511, 122, 196, 130, 18, step >= 3 ? "#214c43" : "#203547", step >= 2 ? colors.mint : "#64859a");
+    label("操作區", 609, 139, colors.ink, 19, "center");
+    label("接點", 320, 231, colors.soft, 19, "center");
+    label("儲存區", 122, 318, colors.soft, 18, "center");
+    if (step > 0) {
+      for (const [j, i] of chosen.entries()) {
+        const points = route(i, [525 - j * 34, 187]);
+        for (let k = 0; k < points.length - 1; k += 1) line(points[k], points[k + 1], "#457f9b", 2.5, [5, 4]);
+      }
+    }
+    if (step >= 2) line([582, 187], [624, 187], step === 3 ? colors.peach : colors.mint, 2.4, [4, 3]);
+    sites.forEach((start, i) => {
+      const chosenIndex = chosen.indexOf(i);
+      let point = start;
+      if (chosenIndex >= 0 && step > 0) {
+        const end = [635 - chosenIndex * 65, 187];
+        const firstEnd = [525 - chosenIndex * 34, 187];
+        const transport = Math.max(0, Math.min(1, 2 * progress - chosenIndex));
+        point = step === 1 ? along(route(i, firstEnd), transport) :
+          step === 2 ? along([firstEnd, end], progress) : end;
+      }
+      const [x, y] = point;
+      if (chosenIndex >= 0) glow(x, y, 9.5, chosenIndex === 0 ? colors.blue : colors.mint);
+      else circle(x, y, 8, "#42586a", "#a5bbc8", 1.3);
+      if (!compact || chosenIndex >= 0) label("ABCD"[i], x, y - 24, colors.ink, 18, "center");
+    });
+    if (step >= 2) label(step === 3 ? "做閘位置（示意）" : "合併＋再冷卻", 608, 224, colors.mint, 17, "center");
+  }
+  function drawPhoton() {
+    const sourceA = [102, 112], sourceB = [102, 264], splitter = [386, 187];
+    const detectorA = [658, 112], detectorB = [658, 264];
+    for (const [i, [source, detector]] of [[sourceA, detectorA], [sourceB, detectorB]].entries()) {
+      const active = Boolean(state.photonResult?.success && state.photonProgress >= .94);
+      glow(...source, 11, i === 0 ? colors.mint : colors.blue);
+      label("離子 " + "AB"[i], source[0], source[1] - 32, colors.ink, 22, "center");
+      line([source[0] + 17, source[1]], splitter, "#658b9a", 2.3);
+      line(splitter, [detector[0] - 33, detector[1]], "#658b9a", 2.3);
+      rect(detector[0] - 29, detector[1] - 20, 58, 40, 8, active ? "#527c71" : "#243b4a", active ? colors.mint : "#6d8b98");
+      if (active) glow(...detector, 7, colors.mint);
+      else circle(...detector, 5, "#718c99");
+      label("D" + (i + 1), detector[0], detector[1] + 39, colors.ink, 18, "center");
+    }
+    ctx.save(); ctx.translate(...splitter); ctx.rotate(Math.PI / 4);
+    rect(-21, -21, 42, 42, 4, "#42607b", "#b0d4f3"); ctx.restore();
+    label("50:50 分光器", 386, 245, colors.ink, 21, "center");
+    if (state.photonResult && state.photonProgress < .95) {
+      const t = state.photonProgress;
+      const incoming = [[sourceA, detectorA], [sourceB, detectorB]];
+      for (const [source, detector] of incoming) {
+        if (!state.photonResult.success && t > .48) continue;
+        glow(...along([source, splitter, detector], t), 6, colors.cyan);
+      }
+    }
+    if (state.photonResult?.success && state.photonProgress >= .94) {
+      line([135, 339], [648, 339], "#386f65", 1.4, [5, 4]);
+      rect(210, 314, 355, 49, 10, "#183a3d", "#4b9182");
+      label("(|01⟩ − |10⟩) / √2", 387, 339, colors.mint, 26, "center");
+    }
+  }
+  const drawings = { chain: drawChain, gate: drawGate, shuttle: drawShuttle, photon: drawPhoton };
+  function draw() {
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(width * dpr), h = Math.round(height * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
+    const viewWidth = 780, viewHeight = 380;
+    scale = Math.min(width / viewWidth, height / viewHeight);
+    compact = width < 500;
+    ctx.translate((width - viewWidth * scale) / 2, (height - viewHeight * scale) / 2);
+    ctx.scale(scale, scale);
+    grid(); drawings[state.station]();
+  }
+  function setStatus(text) {
+    id("scene-status").textContent = text;
+    canvas.setAttribute("aria-label", content[state.station].title + "。 " + text);
+  }
+  function updateChain() {
+    id("ion-count-value").textContent = state.ionCount;
+    id("read-ion").textContent = (state.laser ? "關閉" : "開啟") + " 369.53 nm 讀出雷射";
+    id("read-ion").setAttribute("aria-pressed", String(state.laser));
+    document.querySelectorAll("[data-ion-state]").forEach(button =>
+      button.setAttribute("aria-pressed", String(Number(button.dataset.ionState) === state.ionState)));
+    const result = !state.laser ? "開啟讀出雷射來觀察螢光。" : state.ionState === 1
+      ? "標記離子散射螢光，是亮態。"
+      : "標記離子幾乎不散射讀出光，是暗態。";
+    setStatus(state.ionCount + " 顆離子。 " + result);
+  }
+  function updateGate() {
+    id("gate-angle-value").textContent = state.gateAngle + "°";
+    const pairs = gateOutcomes();
+    const xy = state.gateBasis === "xy";
+    id("gate-label-zero").textContent = xy ? "相干輸出：同號" : "相干輸出：P(00)";
+    id("gate-label-one").textContent = xy ? "相干輸出：異號" : "相干輸出：P(11)";
+    id("gate-zero").textContent = (pairs[0].coherent * 100).toFixed(1) + "%";
+    id("gate-one").textContent = (pairs[1].coherent * 100).toFixed(1) + "%";
+    document.querySelectorAll("[data-gate-basis]").forEach(button =>
+      button.setAttribute("aria-pressed", String(button.dataset.gateBasis === state.gateBasis)));
+    setStatus(xy
+      ? state.gateAngle === 90
+        ? "在 X ⊗ Y 下，這個理想 Bell 態每次都異號。隨機混合的同號與異號各半。"
+        : "在 X ⊗ Y 下，量子態的相干性改變同號與異號的比例。"
+      : "在 Z ⊗ Z 下，相干態和對應的隨機混合有相同機率。切到 X ⊗ Y 看差異。");
+  }
+  function updateShuttle() {
+    const index = state.shuttleStep;
+    id("shuttle-step").textContent = ["分開儲存", "分離後搬運", "合併與再冷卻", "施加糾纏閘"][index];
+    id("shuttle-next").textContent = ["分離與搬運", "合併與再冷卻", "做雙位元閘", "已完成"][index];
+    id("shuttle-next").disabled = index === 3 || state.shuttleProgress < 1;
+    setStatus(["目標離子一開始位於兩個分開的儲存位置。", "目標離子依序通過接點，送往操作區。",
+      "兩顆離子在同一操作區，合併成小晶體並再冷卻。", "架構示意已到做閘區。綜述圖 2C 對應的原始實驗量測了搬運引起的振動激發。"][index]);
+  }
+  const photonProbability = () => (state.collection * state.detector / 10000) ** 2 / 2;
+  function updatePhoton() {
+    id("collection-value").textContent = state.collection + "%";
+    id("detector-value").textContent = state.detector + "%";
+    id("photon-probability").textContent = (100 * photonProbability()).toPrecision(3) + "%";
+    id("photon-expected").textContent = (1000 * photonProbability()).toPrecision(3);
+    id("photon-count").textContent = state.successes.toLocaleString("zh-TW") + " / " + state.attempts.toLocaleString("zh-TW");
+    const result = state.photonResult;
+    setStatus(!result ? "試著調整收光效率，再模擬一批試驗。" :
+      result.demo ? "成功事件示意。兩個偵測器同時有訊號。" :
+      "本次 " + result.count + " 次嘗試中，" + result.hits + " 次出現符合計數。");
+  }
+  const updates = { chain: updateChain, gate: updateGate, shuttle: updateShuttle, photon: updatePhoton };
+  function selectStation(station) {
+    cancelAnimationFrame(animation);
+    state.gateProgress = state.shuttleProgress = state.photonProgress = 1;
+    state.station = station;
+    const item = content[station];
+    for (const name of Object.keys(content)) id(name + "-panel").hidden = name !== station;
+    document.querySelectorAll("[data-station]").forEach(button =>
+      button.setAttribute("aria-current", String(button.dataset.station === station)));
+    id("stage-title").textContent = item.title;
+    id("figure").textContent = item.figure + "｜示意";
+    id("evidence").textContent = item.evidence;
+    id("model").textContent = item.model;
+    id("source-links").replaceChildren(...item.links.map(([label, destination]) => {
+      const link = document.createElement("a");
+      link.textContent = label; link.href = destination; link.target = "_blank"; link.rel = "noopener";
+      return link;
+    }));
+    updates[station](); draw();
+  }
+  function refresh() { updates[state.station](); draw(); }
+  document.querySelectorAll("[data-station]").forEach(button =>
+    button.addEventListener("click", () => selectStation(button.dataset.station)));
+  id("ion-count").addEventListener("input", event => { state.ionCount = Number(event.target.value); refresh(); });
+  id("read-ion").addEventListener("click", () => { state.laser = !state.laser; refresh(); });
+  document.querySelectorAll("[data-ion-state]").forEach(button =>
+    button.addEventListener("click", () => { state.ionState = Number(button.dataset.ionState); refresh(); }));
+  function averagePhotonCount(mean) {
+    const cutoff = Math.exp(-mean);
+    let total = 0;
+    for (let shot = 0; shot < 100; shot += 1) {
+      let product = Math.random();
+      while (product > cutoff) {
+        total += 1;
+        product *= Math.random();
+      }
+    }
+    return (total / 100).toFixed(2);
+  }
+  id("compare-counts").addEventListener("click", () => {
+    id("bright-count").textContent = averagePhotonCount(12);
+    id("dark-count").textContent = averagePhotonCount(.25);
+    id("readout-counts").hidden = false;
+  });
+  id("gate-angle").addEventListener("input", event => { state.gateAngle = Number(event.target.value); refresh(); });
+  document.querySelectorAll("[data-gate-basis]").forEach(button =>
+    button.addEventListener("click", () => { state.gateBasis = button.dataset.gateBasis; refresh(); }));
+  id("play-gate").addEventListener("click", () => {
+    setStatus("脈衝進行中。觀察振動的相空間路徑。");
+    animate(progress => { state.gateProgress = progress; }, 1500, updateGate);
+  });
+  function resetShuttle() {
+    cancelAnimationFrame(animation);
+    state.shuttleStep = 0; state.shuttleProgress = 1; refresh();
+  }
+  id("pair").addEventListener("change", event => { state.pair = Number(event.target.value); resetShuttle(); });
+  id("shuttle-reset").addEventListener("click", resetShuttle);
+  id("shuttle-next").addEventListener("click", () => {
+    state.shuttleStep += 1;
+    if (state.shuttleStep === 3) { refresh(); return; }
+    state.shuttleProgress = 0; refresh();
+    animate(progress => { state.shuttleProgress = progress; }, state.shuttleStep === 1 ? 1500 : 630, updateShuttle);
+  });
+  for (const key of ["collection", "detector"]) {
+    id(key).addEventListener("input", event => {
+      cancelAnimationFrame(animation);
+      state[key] = Number(event.target.value);
+      state.successes = state.attempts = 0; state.photonResult = null; refresh();
+    });
+  }
+  function runPhotons(count, demo = false) {
+    let hits = 0;
+    if (!demo) {
+      const p = photonProbability();
+      for (let trial = 0; trial < count; trial += 1) { if (Math.random() < p) hits += 1; }
+      state.successes += hits; state.attempts += count;
+    }
+    state.photonResult = { hits, count, demo, success: demo || hits > 0 };
+    state.photonProgress = 0;
+    updatePhoton();
+    if (demo || count === 1) animate(progress => { state.photonProgress = progress; }, 950, updatePhoton);
+    else { state.photonProgress = 1; draw(); }
+  }
+  id("photon-once").addEventListener("click", () => runPhotons(1));
+  id("photon-batch").addEventListener("click", () => { cancelAnimationFrame(animation); runPhotons(1000); });
+  id("photon-show").addEventListener("click", () => runPhotons(0, true));
+  selectStation("chain");
+  new ResizeObserver(draw).observe(canvas);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="四桿線性保羅阱的互動教學模擬。">
+<title>線性離子阱｜互動演示</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f5f4ef; --white: #fffefa; --ink: #192624; --muted: #54645f;
+    --line: #dddfd6; --accent: #006c59; --pale: #e7f2eb;
+    --stage: #101a24; --stage-ink: #e4eeee; --stage-muted: #a6b8c6;
+    --rf: #e5aa73; --gnd: #90a5b6; --dc: #71abdf; --ion: #8bf0cc;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+  button, input, select { font: inherit; }
+  button, select { cursor: pointer; }
+  :focus-visible { outline: 2px solid #338f78; outline-offset: 4px; }
+  .shell { width: min(1296px, calc(100% - 72px)); margin: auto; }
+  .top { border-bottom: 1px solid var(--line); }
+  .top .shell { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 57px; }
+  .brand { display: flex; gap: 11px; align-items: center; font-size: 14px; font-weight: 750; letter-spacing: .08em; }
+  .brand-mark { display: grid; grid-template-columns: repeat(2, 5px); gap: 3px; transform: rotate(45deg); }
+  .brand-mark i { width: 5px; height: 5px; background: var(--accent); border-radius: 1px; }
+  .brand-mark i:nth-child(2), .brand-mark i:nth-child(3) { opacity: .38; }
+  .top a, .model a { color: var(--accent); text-underline-offset: 4px; }
+  .top a { font-size: 13px; white-space: nowrap; }
+  .intro { padding: 30px 0 24px; }
+  .intro h1 { margin: 0 0 8px; font-size: clamp(32px, 4.1vw, 58px); line-height: 1.12; letter-spacing: -.045em; }
+  .intro p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 318px; align-items: stretch; gap: 18px; }
+  .stage { background: var(--stage); color: var(--stage-ink); border-radius: 17px; overflow: hidden; }
+  .stage-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 0; }
+  .stage h2, .controls h2, .scope h2 { margin: 0; font-size: 17px; }
+  .stage small { display: block; margin-top: 4px; color: var(--stage-muted); font-size: 12px; }
+  .views { display: flex; gap: 2px; border: 1px solid #3b4c57; border-radius: 8px; padding: 3px; flex-shrink: 0; }
+  .views button { border: 0; border-radius: 5px; background: transparent; color: var(--stage-muted); padding: 7px 10px; font-size: 12px; }
+  .views button[aria-pressed="true"] { background: #2d4350; color: #f0f7f9; }
+  canvas { display: block; width: 100%; }
+  #apparatus { height: clamp(275px, 32vw, 414px); }
+  .stage-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; border-top: 1px solid #2b3b47; padding: 13px 20px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 9px 14px; font-size: 12px; color: var(--stage-muted); }
+  .key { display: inline-flex; align-items: center; gap: 6px; }
+  .key::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--key); }
+  .ion-key::before { border-radius: 50%; }
+  #population { font-size: 12px; color: var(--ion); }
+  #population[data-lost="true"] { color: #ffc094; }
+  .controls, .scope, .model { border: 1px solid var(--line); border-radius: 15px; background: var(--white); }
+  .controls { padding: 17px; display: flex; flex-direction: column; gap: 13px; }
+  .control-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .controls button, .controls select {
+    border: 1px solid var(--line); border-radius: 7px; background: var(--white);
+    color: var(--ink); min-height: 36px; padding: 5px 8px; font-size: 13px;
+  }
+  .controls button:hover, .controls select:hover { border-color: #7c998e; }
+  .controls .presets button[aria-pressed="true"] { background: var(--pale); border-color: #9ac4b2; color: #004f3f; }
+  .field label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 650; }
+  .field output { font: 650 13px ui-monospace, Consolas, monospace; color: var(--accent); }
+  .field input { display: block; width: 100%; margin: 6px 0 1px; accent-color: var(--accent); }
+  .field small, #hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  #hint { margin: 0; min-height: 2.9em; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: auto; }
+  .actions #toggle { background: var(--accent); border-color: var(--accent); color: white; }
+  .scope { margin-top: 18px; padding: 14px 19px 5px; }
+  .scope-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .scope .legend { color: var(--muted); }
+  #trace { height: 137px; }
+  .model { margin: 17px 0 30px; padding: 13px 17px; font-size: 14px; }
+  .model summary { cursor: pointer; font-weight: 650; }
+  .model p { margin: 10px 0 0; color: var(--muted); line-height: 1.65; }
+  .formula { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  @media (max-width: 960px) {
+    .shell { width: calc(100% - 40px); }
+    .layout { grid-template-columns: minmax(0, 1fr) 270px; gap: 12px; }
+  }
+  @media (max-width: 740px) {
+    .shell { width: calc(100% - 24px); }
+    .intro { padding: 23px 0 17px; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .stage-header, .stage-footer { padding-left: 12px; padding-right: 12px; }
+    #apparatus { height: clamp(238px, 56vw, 370px); }
+  }
+  @media (max-width: 385px) {
+    .views button { padding-inline: 6px; }
+    .stage h2 { font-size: 15px; }
+    .stage small { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="shell">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> 離子阱演示</div>
+    <a href="#model">模型與來源 ↓</a>
+  </div>
+</header>
+<main class="shell">
+  <div class="intro">
+    <h1>四桿線性保羅阱</h1>
+    <p>比較射頻四極場與端蓋電場，看看離子為什麼能排在阱軸上。</p>
+  </div>
+  <div class="layout">
+    <section class="stage" aria-labelledby="stage-title">
+      <div class="stage-header">
+        <div><h2 id="stage-title">離子與電極</h2><small id="view-description">斜視離子鏈與兩側端蓋</small></div>
+        <div class="views" role="group" aria-label="裝置視角">
+          <button type="button" data-view="side" aria-pressed="true">立體</button>
+          <button type="button" data-view="radial" aria-pressed="false">徑向截面</button>
+        </div>
+      </div>
+      <canvas id="apparatus" role="img" aria-label="四桿離子阱、端蓋與離子運動"></canvas>
+      <div class="stage-footer">
+        <div class="legend" aria-label="裝置圖例">
+          <span class="key" style="--key: var(--rf)">RF 桿</span>
+          <span class="key" style="--key: var(--gnd)">接地桿</span>
+          <span class="key" style="--key: var(--dc)">DC 端蓋</span>
+          <span class="key ion-key" style="--key: var(--ion)">正離子</span>
+        </div>
+        <div id="population" role="status">阱內 3 / 3 顆</div>
+      </div>
+    </section>
+    <section class="controls" aria-labelledby="control-title">
+      <div class="control-head">
+        <h2 id="control-title">實驗控制</h2>
+        <select id="count" aria-label="離子數量">
+          <option value="1">1 顆離子</option><option value="2">2 顆離子</option>
+          <option value="3" selected>3 顆離子</option><option value="4">4 顆離子</option>
+          <option value="5">5 顆離子</option>
+        </select>
+      </div>
+      <div class="presets" role="group" aria-label="對照實驗">
+        <button type="button" data-preset="stable" aria-pressed="true">雙場開啟</button>
+        <button type="button" data-preset="rfOff" aria-pressed="false">關閉 RF</button>
+        <button type="button" data-preset="dcOff" aria-pressed="false">關閉端蓋</button>
+      </div>
+      <div class="field">
+        <label for="rf">射頻強度 <output id="rf-value" for="rf">0.50</output></label>
+        <input id="rf" type="range" min="0" max="0.65" step="0.01" value="0.50" aria-describedby="rf-help">
+        <small id="rf-help">Mathieu 參數 q，控制徑向束縛</small>
+      </div>
+      <div class="field">
+        <label for="dc">端蓋強度 <output id="dc-value" for="dc">0.018</output></label>
+        <input id="dc" type="range" min="0" max="0.10" step="0.001" value="0.018" aria-describedby="dc-help">
+        <small id="dc-help">軸向參數 a<sub>z</sub>，也會產生徑向散焦</small>
+      </div>
+      <div class="field">
+        <label for="cooling">冷卻強度 <output id="cooling-value" for="cooling">0.045</output></label>
+        <input id="cooling" type="range" min="0" max="0.15" step="0.005" value="0.045" aria-describedby="cooling-help">
+        <small id="cooling-help">阻尼係數 γ，模擬冷卻使振動衰減</small>
+      </div>
+      <p id="hint" aria-live="polite">雙場開啟時，冷卻讓離子逐漸靠近 z 軸。加一點擾動可再觀察振動。</p>
+      <div class="actions">
+        <button type="button" id="toggle">暫停</button>
+        <button type="button" id="kick">擾動</button>
+        <button type="button" id="reset">重置</button>
+      </div>
+    </section>
+  </div>
+  <section class="scope" aria-labelledby="trace-title">
+    <div class="scope-head">
+      <h2 id="trace-title">標記離子的位移</h2>
+      <div class="legend"><span class="key" style="--key:#007e68">徑向 x</span><span class="key" style="--key:#986023">軸向 z（虛線）</span></div>
+    </div>
+    <canvas id="trace" role="img" aria-label="標記離子的徑向 x 與軸向 z 位移時間圖，採無因次單位"></canvas>
+  </section>
+  <details class="model" id="model">
+    <summary>模型與來源</summary>
+    <p>裝置依附圖畫成透視示意。程式在近軸四極場中，以無因次時間 τ = Ω<sub>RF</sub>t/2 積分離子的古典運動。q、a<sub>z</sub> 和 γ 是無因次參數。配色區分電極功能，徑向截面箭頭表示瞬時 RF 對正離子的力。</p>
+    <p class="formula">x″ = (a_z/2 + 2q cos 2τ)x；y″ = (a_z/2 − 2q cos 2τ)y；z″ = −a_z z。</p>
+    <p>每個方向另加速度阻尼 −γv 和離子間庫侖斥力。冷卻以阻尼近似，位移採模型單位。離子超過示意阱區邊界便記為逸出。</p>
+    <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/4898965/" target="_blank" rel="noopener">Wineland 等人，線性射頻阱與 Mathieu 方程</a> · <a href="https://doi.org/10.1126/science.1231298" target="_blank" rel="noopener">Monroe 與 Kim，離子阱量子處理器</a></p>
+  </details>
+</main>
+<script>
+(() => {
+  "use strict";
+  const byId = (id) => document.getElementById(id);
+  const apparatus = byId("apparatus");
+  const trace = byId("trace");
+  const inputs = Object.fromEntries(["rf", "dc", "cooling"].map((key) => [key, byId(key)]));
+  const presets = {
+    stable: { rf: 0.50, dc: 0.018, cooling: 0.045 },
+    rfOff: { rf: 0, dc: 0.018, cooling: 0.045 },
+    dcOff: { rf: 0.50, dc: 0, cooling: 0.045 }
+  };
+  const params = { ...presets.stable };
+  const state = { view: "side", playing: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    tau: 0, accumulator: 0, ions: [], target: 0, samples: [], preset: "stable", nextSample: 0 };
+  const STEP = 0.02;
+  const TAU_PER_SECOND = 7;
+  const TRACE_WINDOW = 26;
+  const COULOMB = 0.018;
+  const colors = { rf: "#e5aa73", gnd: "#90a5b6", dc: "#71abdf", ion: "#8bf0cc" };
+  const rods = [
+    { x: -1.66, y: 0, type: "rf" }, { x: 0, y: -1.66, type: "gnd" },
+    { x: 0, y: 1.66, type: "gnd" }, { x: 1.66, y: 0, type: "rf" }
+  ];
+
+  // Accelerations in scaled units. Distinct axes see opposite RF phases.
+  function forces(ions, tau) {
+    const field = 2 * params.rf * Math.cos(2 * tau);
+    const radialDC = params.dc / 2;
+    const a = ions.map(({ x, y, z, alive }) => alive
+      ? [(radialDC + field) * x, (radialDC - field) * y, -params.dc * z] : [0, 0, 0]);
+    for (let i = 0; i < ions.length; i += 1) {
+      if (!ions[i].alive) continue;
+      for (let j = i + 1; j < ions.length; j += 1) {
+        if (!ions[j].alive) continue;
+        const delta = [ions[i].x - ions[j].x, ions[i].y - ions[j].y, ions[i].z - ions[j].z];
+        const rSquared = delta[0] ** 2 + delta[1] ** 2 + delta[2] ** 2 + 0.02 ** 2;
+        const strength = COULOMB / (rSquared * Math.sqrt(rSquared));
+        for (let axis = 0; axis < 3; axis += 1) {
+          a[i][axis] += strength * delta[axis];
+          a[j][axis] -= strength * delta[axis];
+        }
+      }
+    }
+    return a;
+  }
+
+  // Velocity Verlet with exact half-steps for the linear cooling term.
+  function step() {
+    const damping = Math.exp(-params.cooling * STEP / 2);
+    const before = forces(state.ions, state.tau);
+    state.ions.forEach((ion, i) => {
+      if (!ion.alive) return;
+      ion.vx = ion.vx * damping + before[i][0] * STEP / 2;
+      ion.vy = ion.vy * damping + before[i][1] * STEP / 2;
+      ion.vz = ion.vz * damping + before[i][2] * STEP / 2;
+      ion.x += ion.vx * STEP; ion.y += ion.vy * STEP; ion.z += ion.vz * STEP;
+      if (Math.hypot(ion.x, ion.y) > 1.38 || Math.abs(ion.z) > 2.85) ion.alive = false;
+    });
+    state.tau += STEP;
+    const after = forces(state.ions, state.tau);
+    state.ions.forEach((ion, i) => {
+      if (!ion.alive) return;
+      ion.vx = (ion.vx + after[i][0] * STEP / 2) * damping;
+      ion.vy = (ion.vy + after[i][1] * STEP / 2) * damping;
+      ion.vz = (ion.vz + after[i][2] * STEP / 2) * damping;
+    });
+    if (state.tau >= state.nextSample) {
+      recordSample();
+      state.nextSample += 0.13;
+    }
+  }
+
+  function recordSample() {
+    const ion = state.ions[state.target];
+    if (!ion.alive) return;
+    state.samples.push({ tau: state.tau, x: ion.x, z: ion.z });
+    while (state.samples[0].tau < state.tau - TRACE_WINDOW - 0.2) state.samples.shift();
+  }
+
+  function reset() {
+    const count = Number(byId("count").value);
+    state.tau = 0;
+    state.accumulator = 0;
+    state.target = Math.floor(count / 2);
+    state.ions = Array.from({ length: count }, (_, index) => {
+      const offset = index - (count - 1) / 2;
+      return {
+        x: index === state.target ? 0.26 : 0.09 * Math.cos(2 * index),
+        y: 0.08 * Math.sin(1 + 2 * index),
+        z: offset * (count > 3 ? 0.76 : 0.96) + 0.12,
+        vx: 0.018 * Math.sin(index), vy: -0.025 * Math.cos(index),
+        vz: count === 1 ? 0.14 : 0.071 + 0.023 * offset, alive: true
+      };
+    });
+    state.samples = [];
+    state.nextSample = 0.13;
+    recordSample();
+    draw();
+  }
+
+  function updateControls() {
+    for (const [key, input] of Object.entries(inputs)) {
+      input.value = params[key];
+      byId(key + "-value").textContent = params[key].toFixed(key === "rf" ? 2 : 3);
+    }
+    document.querySelectorAll("[data-preset]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.preset === state.preset));
+    });
+    const hint = params.rf === 0 && params.dc === 0 ? "兩種電場都關閉，離子仍可因初速度與彼此斥力而逸出。"
+      : params.rf === 0 ? "射頻已關閉。端蓋仍限制軸向運動，但徑向散焦會使離子逸出。"
+      : params.dc === 0 ? "端蓋已關閉。射頻仍限制徑向運動，觀察離子沿 z 軸散開。"
+      : "雙場開啟。試著改變強度，或加擾動比較冷卻前後的振幅。";
+    if (byId("hint").textContent !== hint) byId("hint").textContent = hint;
+    byId("toggle").textContent = state.playing ? "暫停" : "播放";
+  }
+
+  function line(ctx, start, end, color, width = 1, dash = []) {
+    ctx.beginPath();
+    ctx.setLineDash(dash);
+    ctx.moveTo(...start); ctx.lineTo(...end);
+    ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function circle(ctx, x, y, radius, fill, stroke) {
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+  function arrow(ctx, start, end, color) {
+    const heading = Math.atan2(end[1] - start[1], end[0] - start[0]);
+    line(ctx, start, end, color, 1.3);
+    for (const angle of [heading - 0.5, heading + 0.5]) {
+      line(ctx, end, [end[0] - 6 * Math.cos(angle), end[1] - 6 * Math.sin(angle)], color, 1.3);
+    }
+  }
+  function caption(ctx, value, x, y, color = "#b4c8d2", size = 14, align = "left") {
+    ctx.fillStyle = color; ctx.font = size + "px 'Microsoft JhengHei', system-ui, sans-serif";
+    ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(value, x, y);
+  }
+  function fit(canvas) {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const pixelsWide = Math.round(width * ratio);
+    const pixelsHigh = Math.round(height * ratio);
+    if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
+      canvas.width = pixelsWide; canvas.height = pixelsHigh;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    return { ctx, width, height };
+  }
+  function project(x, y, z) {
+    return [400 + 37 * x + 31 * y + 86 * z, 187 + 43 * x - 41 * y - 18 * z];
+  }
+  function ringPath(ctx, x, y, z, radius) {
+    for (let index = 0; index <= 32; index += 1) {
+      const angle = index * Math.PI / 16;
+      const point = project(x + radius * Math.cos(angle), y + radius * Math.sin(angle), z);
+      if (index === 0) ctx.moveTo(...point);
+      else ctx.lineTo(...point);
+    }
+    ctx.closePath();
+  }
+  function plate(ctx, z, dc) {
+    const edge = dc ? 1.66 : 1.77;
+    const corners = [[-edge, -0.82], [-edge, 0.82], [-0.82, edge], [0.82, edge],
+      [edge, 0.82], [edge, -0.82], [0.82, -edge], [-0.82, -edge]];
+    ctx.beginPath();
+    corners.forEach(([x, y], index) => {
+      const point = project(x, y, z);
+      if (index === 0) ctx.moveTo(...point);
+      else ctx.lineTo(...point);
+    });
+    ctx.closePath();
+    ringPath(ctx, 0, 0, z, 0.52);
+    rods.forEach(({ x, y }) => ringPath(ctx, 0.86 * x, 0.86 * y, z, 0.30));
+    ctx.fillStyle = dc ? (params.dc > 0 ? "#4786b6bb" : "#4f6b80a0") : "#6e7e8fc0";
+    ctx.strokeStyle = dc ? "#85b7de" : "#8898a7";
+    ctx.lineWidth = 1.2;
+    ctx.fill("evenodd"); ctx.stroke();
+  }
+  function drawRod(ctx, rod) {
+    const from = project(rod.x, rod.y, -3.24);
+    const to = project(rod.x, rod.y, 3.24);
+    const phase = Math.cos(2 * state.tau) * Math.min(1, params.rf / 0.46);
+    const gradient = ctx.createLinearGradient(from[0] - 2, from[1] - 10, from[0] + 2, from[1] + 10);
+    if (rod.type === "rf") {
+      gradient.addColorStop(0, "#ac7f5d");
+      gradient.addColorStop(.30, phase >= 0 ? "#f3c296" : "#d9aa83");
+      gradient.addColorStop(.56, "#a87956"); gradient.addColorStop(1, "#4a3c34");
+    } else {
+      gradient.addColorStop(0, "#718494"); gradient.addColorStop(.28, "#b0c1cb");
+      gradient.addColorStop(.56, "#6b8193"); gradient.addColorStop(1, "#344351");
+    }
+    line(ctx, from, to, "#0a121a", 24);
+    line(ctx, from, to, gradient, 21);
+    ctx.beginPath(); ringPath(ctx, rod.x, rod.y, 3.24, 0.19);
+    ctx.fillStyle = rod.type === "rf" ? "#aa8064" : "#718696"; ctx.fill();
+    ctx.strokeStyle = "#c4d0d26e"; ctx.lineWidth = 1; ctx.stroke();
+  }
+  function drawIon(ctx, point, tracked, radius = 6) {
+    const [x, y] = point;
+    const glow = ctx.createRadialGradient(x, y, 1, x, y, radius * 3);
+    glow.addColorStop(0, "#8bf0cca8"); glow.addColorStop(1, "#8bf0cc00");
+    circle(ctx, x, y, radius * 3, glow);
+    circle(ctx, x, y, radius, colors.ion);
+    circle(ctx, x - 1.3, y - 1.5, radius * .35, "#effff7");
+    if (tracked) circle(ctx, x, y, radius + 4, null, "#b3ffe2");
+  }
+  function drawSide(ctx, compact) {
+    for (let offset = -2; offset <= 2; offset += 1) {
+      line(ctx, project(offset * .59, -1.98, -3.22), project(offset * .59, -1.98, 3.22), "#263845");
+    }
+    for (let z = -3; z <= 3; z += 0.5) {
+      line(ctx, project(-1.65, -1.98, z), project(1.65, -1.98, z), "#263845");
+    }
+    plate(ctx, -3.13, false); plate(ctx, 3.13, false);
+    rods.forEach((rod) => drawRod(ctx, rod));
+    plate(ctx, -2.66, true); plate(ctx, 2.66, true);
+    arrow(ctx, project(0, 0, -3.6), project(0, 0, 3.62), "#7d9aa9");
+    const rfPhase = Math.cos(2 * state.tau);
+    if (params.rf > 0) {
+      const alpha = (0.12 + 0.16 * Math.abs(rfPhase)) * Math.min(1, params.rf / 0.46);
+      for (const z of [-1.8, 0, 1.8]) {
+        ctx.beginPath(); ringPath(ctx, 0, 0, z, 0.46);
+        ctx.strokeStyle = "rgba(121,232,199," + alpha + ")";
+        ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+    state.ions.forEach((ion, index) => {
+      if (ion.alive) drawIon(ctx, project(ion.x, ion.y, ion.z), index === state.target);
+    });
+    caption(ctx, "z", ...project(0, 0, 3.76), "#d8eff4", 19);
+    if (compact) return;
+    line(ctx, [142, 71], [168, 113], "#7391a4");
+    caption(ctx, "DC 端蓋", 106, 58, colors.dc);
+    line(ctx, [414, 57], project(-1.66, 0, 0.72), "#a27b62");
+    caption(ctx, "RF 電極", 417, 48, colors.rf);
+    line(ctx, [548, 302], project(0, -1.66, 1.62), "#647e90");
+    caption(ctx, "接地電極", 555, 312, colors.gnd);
+  }
+  function drawRadial(ctx, compact) {
+    const center = [400, 170];
+    const radialScale = 64;
+    const point = (x, y) => [center[0] + x * radialScale, center[1] - y * radialScale];
+    for (const radius of [42, 84, 127]) circle(ctx, ...center, radius, null, "#2a3e4b");
+    arrow(ctx, point(-2.22, 0), point(2.22, 0), "#658092");
+    arrow(ctx, point(0, -2.14), point(0, 2.18), "#658092");
+    caption(ctx, "x", ...point(2.48, 0), "#d8eff4", 19);
+    caption(ctx, "y", ...point(.17, 2.21), "#d8eff4", 19);
+    for (const rod of rods) {
+      const [x, y] = point(rod.x, rod.y);
+      circle(ctx, x, y, 16, rod.type === "rf" ? "#835b41" : "#4c6375", colors[rod.type]);
+      if (!compact) caption(ctx, rod.type === "rf" ? "RF" : "GND", x, y, "#f8f3ee", 10, "center");
+    }
+    const phase = Math.cos(2 * state.tau) * params.rf;
+    if (Math.abs(phase) > .035) {
+      const length = Math.min(.38, .85 * Math.abs(phase));
+      for (const [x, y] of [[.75, 0], [-.75, 0], [0, .75], [0, -.75], [.5, .5], [-.5, -.5]]) {
+        const direction = Math.sign(phase);
+        arrow(ctx, point(x, y), point(x + 1.4 * x * direction * length, y - 1.4 * y * direction * length), colors.rf);
+      }
+    }
+    const live = state.ions.map((ion, index) => ({ ion, index }))
+      .filter(({ ion }) => ion.alive);
+    live.filter(({ index }) => index !== state.target)
+      .forEach(({ ion }) => drawIon(ctx, point(ion.x, ion.y), false, 4));
+    const tracked = state.ions[state.target];
+    if (tracked.alive) drawIon(ctx, point(tracked.x, tracked.y), true, 5);
+    caption(ctx, "RF 瞬時相位", 400, 316, "#a6b8c6", 14, "center");
+    const phaseText = params.rf === 0 ? "已關閉" : (phase / params.rf).toFixed(2);
+    caption(ctx, "cos(2τ)  " + phaseText, 400, 339, colors.rf, 16, "center");
+  }
+
+  function drawTrace() {
+    const { ctx, width, height } = fit(trace);
+    const left = 52, right = width - 25, top = 16, bottom = height - 26;
+    const tracked = state.ions[state.target];
+    const traceTime = tracked.alive ? state.tau : state.samples.at(-1).tau;
+    const end = Math.max(TRACE_WINDOW, traceTime);
+    const start = end - TRACE_WINDOW;
+    const peak = Math.max(0.5, ...state.samples.map(({ x, z }) => Math.max(Math.abs(x), Math.abs(z))));
+    const extent = Math.ceil(peak * 2) / 2;
+    const xPixel = (tau) => left + (tau - start) * (right - left) / TRACE_WINDOW;
+    const yPixel = (value) => top + (extent - value) * (bottom - top) / (2 * extent);
+    for (const level of [extent, 0, -extent]) {
+      const y = yPixel(level);
+      line(ctx, [left, y], [right, y], level === 0 ? "#a9b6ad" : "#dfe5dd");
+      caption(ctx, level.toFixed(1), left - 7, y, "#54645f", 11, "right");
+    }
+    for (const position of [0, 0.25, 0.5, 0.75, 1]) {
+      const x = left + position * (right - left);
+      line(ctx, [x, top], [x, bottom], "#e2e7df");
+      caption(ctx, (start + position * TRACE_WINDOW).toFixed(0), x, bottom + 12, "#54645f", 11, "center");
+    }
+    caption(ctx, "τ", right + 15, bottom + 12, "#3b4c45", 12);
+    caption(ctx, "位移", 0, (top + bottom) / 2, "#54645f", 11);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(left, top, right - left, bottom - top); ctx.clip();
+    for (const [dimension, color, dash] of [["x", "#007e68", []], ["z", "#986023", [5, 3]]]) {
+      ctx.beginPath();
+      let connected = false;
+      for (const sample of state.samples) {
+        const point = [xPixel(sample.tau), yPixel(sample[dimension])];
+        if (connected) ctx.lineTo(...point);
+        else ctx.moveTo(...point);
+        connected = true;
+      }
+      ctx.lineWidth = 1.8; ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function draw() {
+    const { ctx, width, height } = fit(apparatus);
+    const radial = state.view === "radial";
+    const viewWidth = radial ? 460 : 800;
+    const scale = Math.min(width / viewWidth, height / 356);
+    ctx.translate((width - 800 * scale) / 2, (height - 356 * scale) / 2);
+    ctx.scale(scale, scale);
+    if (radial) drawRadial(ctx, width < 460);
+    else drawSide(ctx, width < 530);
+    drawTrace();
+    const count = state.ions.filter(({ alive }) => alive).length;
+    const status = byId("population");
+    const label = "阱內 " + count + " / " + state.ions.length + " 顆";
+    if (status.textContent !== label) {
+      status.textContent = label;
+      status.dataset.lost = String(count < state.ions.length);
+    }
+    byId("kick").disabled = count === 0;
+  }
+
+  for (const [key, input] of Object.entries(inputs)) {
+    input.addEventListener("input", () => {
+      params[key] = Number(input.value);
+      state.preset = null;
+      updateControls();
+      draw();
+    });
+  }
+  document.querySelectorAll("[data-preset]").forEach((button) => button.addEventListener("click", () => {
+    state.preset = button.dataset.preset;
+    Object.assign(params, presets[state.preset]);
+    setView(state.preset === "rfOff" ? "radial" : "side");
+    updateControls();
+    reset();
+  }));
+  function setView(view) {
+    state.view = view;
+    byId("view-description").textContent = view === "side" ? "斜視離子鏈與兩側端蓋" : "由 z 軸朝阱中心看";
+    document.querySelectorAll("[data-view]").forEach((button) =>
+      button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+    draw();
+  }
+  document.querySelectorAll("[data-view]").forEach((button) =>
+    button.addEventListener("click", () => setView(button.dataset.view)));
+  byId("count").addEventListener("change", reset);
+  byId("reset").addEventListener("click", reset);
+  byId("toggle").addEventListener("click", () => { state.playing = !state.playing; updateControls(); });
+  byId("kick").addEventListener("click", () => {
+    const ion = state.ions[state.target];
+    const receiver = ion.alive ? ion : state.ions.find(({ alive }) => alive);
+    if (!receiver) return;
+    if (receiver !== ion) {
+      state.target = state.ions.indexOf(receiver);
+      state.samples = [];
+      recordSample();
+    }
+    receiver.vx += receiver.vx > 0 ? -0.13 : 0.13;
+    receiver.vz += receiver.vz > 0 ? -0.11 : 0.11;
+  });
+  let previous = null;
+  function frame(now) {
+    const elapsed = previous === null ? 0 : Math.min((now - previous) / 1000, .05);
+    previous = now;
+    if (state.playing) {
+      state.accumulator += elapsed * TAU_PER_SECOND;
+      while (state.accumulator >= STEP) { step(); state.accumulator -= STEP; }
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+  updateControls();
+  reset();
+  new ResizeObserver(draw).observe(apparatus);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

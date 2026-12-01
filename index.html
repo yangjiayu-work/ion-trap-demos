@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="從線性離子阱和鐿離子讀出，到共同振動、遠端糾纏與 Helios 的 98 位元架構。">
+<title>離子阱量子計算互動演示</title>
+<style>
+  :root{color-scheme:light;--bg:#f2f4ed;--ink:#172e2a;--muted:#4b645a;--accent:#126451;--rule:#cbd8ce;font:100%/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink)}
+  main{width:min(52rem,calc(100% - 2rem));margin:0 auto;padding:clamp(2.5rem,9vw,6rem) 0 2rem}
+  h1,p,ul{margin:0}
+  h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.15;letter-spacing:-.04em}
+  ul{padding:0;margin-top:clamp(1.8rem,6vw,3rem);list-style:none;border-top:1px solid var(--rule)}
+  li{border-bottom:1px solid var(--rule)}
+  a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;padding:1rem .2rem;color:inherit;text-decoration:none}
+  a:hover{background:#e6eee4}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  strong{display:block;font-size:clamp(1.05rem,3vw,1.3rem);color:var(--accent)}
+  .description{display:block;margin-top:.2rem;color:var(--muted)}
+  .arrow{padding-inline:.45rem;color:var(--accent);font-size:1.35rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>離子阱量子計算互動演示</h1>
+  <nav aria-label="選擇演示">
+    <ul>
+      <li><a href="ion-trap-demo.html"><span><strong>線性離子阱</strong><span class="description">調整電壓，觀察電場怎麼困住離子。</span></span><span class="arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="yb171-readout-probability.html"><span><strong>鐿離子的操控與讀出</strong><span class="description">調整照射時間，看量到 |1⟩ 的機率怎麼變。</span></span><span class="arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="ion-motion-and-gate.html"><span><strong>共同振動怎麼用來做閘</strong><span class="description">比較單純推動離子與用雷射做一次閘的結果。</span></span><span class="arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="monroe-kim-ion-trap-lab.html"><span><strong>從離子鏈到遠端糾纏</strong><span class="description">從單顆讀出出發，試做搬運、雙位元閘與光子連線。</span></span><span class="arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="helios-98-architecture.html"><span><strong>Helios 的 98 位元架構</strong><span class="description">指定一對離子，看它們怎麼配對、冷卻和做閘。</span></span><span class="arrow" aria-hidden="true">→</span></a></li>
+    </ul>
+  </nav>
+</main>
+</body>
+</html>

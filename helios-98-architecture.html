@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="操作 Helios 的量子電荷耦合元件，觀察 98 位元配對、分批做閘與雷射放大動畫。">
+<title>Helios｜98 位元 QCCD 互動演示</title>
+<style>
+  :root{color-scheme:light;--paper:#f3f4ed;--white:#fffefa;--ink:#1b2c2a;--muted:#4f655f;--line:#d6dfd6;--green:#0e6854;--pale:#e3f1e9;--dark:#101d29;--dark-line:#304454;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--paper);color:var(--ink)}
+  .shell{width:min(1310px,calc(100% - 64px));margin:auto}
+  header{border-bottom:1px solid var(--line)}
+  header .shell{display:flex;justify-content:space-between;min-height:56px;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:750;white-space:nowrap}
+  .brand::before{content:"";width:9px;height:9px;background:var(--green);transform:rotate(45deg)}
+  a{color:var(--green);text-underline-offset:4px}
+  header a{font-size:13px}
+  .intro{padding:25px 0 17px}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:clamp(32px,4.35vw,60px);line-height:1.12;letter-spacing:-.047em}
+  .intro p{margin-top:8px;color:var(--muted);font-size:15px}
+  p{line-height:1.55}
+  .mode{display:flex;gap:7px;margin-bottom:13px}
+  button,select{font:inherit;color:inherit;background:var(--white);border:1px solid var(--line);border-radius:8px}
+  button,select{cursor:pointer}
+  button:hover,select:hover{border-color:#71998a}
+  button:disabled{cursor:default;opacity:.48}
+  button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #288c74;outline-offset:3px}
+  .mode button{padding:8px 14px;min-height:43px;font-size:14px;font-weight:650}
+  .mode button[aria-pressed="true"]{color:#effff9;background:#194d41;border-color:#194d41}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:14px;align-items:stretch}
+  .stage{background:var(--dark);color:#eff8f7;min-width:0;border-radius:16px;overflow:hidden}
+  .stage-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:16px 19px 0}
+  h2{font-size:19px}
+  .stage-head small{display:block;margin-top:3px;color:#aec4cd;font-size:12px;white-space:nowrap}
+  .stage[data-zoom] .stage-head small{white-space:normal}
+  .stage-head button,.lens-bar button,.lens-foot button{background:#1b3542;color:#edfafb;border-color:#466171;font-size:13px;font-weight:650;min-height:35px;padding:6px 10px}
+  .stage-head button:hover,.lens-bar button:hover,.lens-foot button:hover{border-color:#a8efd0}
+  .stage-head button:focus-visible,.lens-bar button:focus-visible,.lens-foot button:focus-visible{outline-color:#a8efd0}
+  .stage-head button{flex-shrink:0}
+  .lens-bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px 19px 0}
+  .lens-bar button[aria-pressed="true"],.lens-foot button{background:#a8efd0;color:#162f29;border-color:#a8efd0}
+  .lens-foot{min-height:62px}
+  .lens-foot output{font-size:13px;flex:1 1 240px;line-height:1.55;color:#e0eee9}
+  .stage[data-zoom] canvas{height:clamp(262px,31vw,395px)}
+  canvas{display:block;width:100%;height:clamp(285px,34vw,442px);touch-action:pan-y}
+  .stage-foot{border-top:1px solid var(--dark-line);padding:12px 19px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 15px}
+  .legend{display:flex;align-items:center;gap:7px 14px;flex-wrap:wrap;font-size:12px;color:#b6cbd0}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:8px;height:8px;background:var(--key);border-radius:50%}
+  .stage-foot output{font-size:12px;color:#a8efd0}
+  .control{border:1px solid var(--line);background:var(--white);border-radius:15px;padding:17px;min-width:0}
+  .control h2{margin-bottom:6px}
+  .control p,.help{font-size:13px;color:var(--muted)}
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  .fields label{font-size:13px;font-weight:650;display:block}
+  select{width:100%;padding:7px 6px;display:block;margin-top:4px;font-size:14px;min-height:38px}
+  .buttons{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+  .buttons button{min-height:36px;padding:6px 9px;font-size:13px}
+  .buttons .primary{background:var(--green);border-color:var(--green);color:#fff}
+  .status{border-top:1px solid var(--line);margin:16px 0 0;padding-top:13px;min-height:94px}
+  .status h3{font-size:16px;margin-bottom:4px;color:var(--green)}
+  .status p{font-size:13px}
+  .laser-steps{margin:12px 0;padding:0;list-style:none;display:grid;gap:7px}
+  .laser-steps li{font-size:13px;line-height:1.5;padding:7px 9px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+  .laser-steps li[aria-current="step"]{background:var(--pale);border-color:#86b4a1;color:var(--green)}
+  .phase{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;color:var(--muted)}
+  .phase dt{color:var(--ink);font-family:ui-monospace,Consolas,monospace}
+  .phase dd{margin:0}
+  #lens-panel .help{margin-top:9px}
+  .step-list{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .step-list button{font-size:12px;min-height:35px;width:100%;padding:4px 0}
+  .step-list button[aria-current="step"]{background:var(--pale);color:var(--green);border-color:#86b4a1;font-weight:750}
+  .metric{font-size:26px;font-weight:750;color:var(--green);font-variant-numeric:tabular-nums}
+  .metric small{font-size:13px;color:var(--muted);font-weight:550}
+  .batch-picks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:11px 0}
+  .batch-picks button{min-height:34px;padding:4px 2px;font-size:13px}
+  .batch-picks button[aria-current="step"]{background:var(--pale);border-color:#86b4a1;color:var(--green);font-weight:750}
+  .pair-list{list-style:none;padding:0;margin:11px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:5px 9px;font:600 12px ui-monospace,Consolas,monospace;color:var(--muted)}
+  .pair-list li[data-fired="true"]{color:var(--green)}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 27px}
+  .notes section{background:var(--white);border:1px solid var(--line);border-radius:12px;min-width:0;padding:12px 14px}
+  .notes h3{font-size:14px;margin-bottom:5px}
+  .notes p{font-size:13px;color:var(--muted)}
+  .notes .refs{margin-top:7px;display:flex;gap:7px 14px;flex-wrap:wrap}
+  @media(max-width:1020px){.shell{width:calc(100% - 36px)}.layout{grid-template-columns:minmax(0,1fr) 270px}}
+  @media(max-width:900px){.shell{width:calc(100% - 24px)}.layout,.notes{grid-template-columns:1fr}.stage-head,.stage-foot,.lens-bar{padding-inline:12px}}
+  @media(max-width:580px){canvas{height:clamp(325px,117vw,540px)}.stage[data-zoom] canvas{height:clamp(185px,59vw,287px)}}
+  @media(max-width:380px){.intro p{font-size:14px}.mode button{padding-inline:9px}.stage h2{font-size:16px}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+  <span class="brand">離子阱量子計算</span>
+  <a href="https://www.nature.com/articles/s41586-026-10676-4#Fig2" target="_blank" rel="noopener">Helios 論文圖 2 ↗</a>
+</div></header>
+<main class="shell">
+  <div class="intro">
+    <h1>Helios 的 98 位元架構</h1>
+    <p>任選一對鋇離子，看晶片怎麼把它們送到一起做閘，再放大看雷射如何作用。</p>
+  </div>
+  <div class="mode" role="group" aria-label="演示模式">
+    <button type="button" data-mode="pair" aria-pressed="true">任意兩顆配對</button>
+    <button type="button" data-mode="batch" aria-pressed="false">一層電路分批做閘</button>
+  </div>
+  <div class="layout">
+    <section id="stage" class="stage" aria-labelledby="stage-heading">
+      <div class="stage-head">
+        <div><h2 id="stage-heading">QCCD 晶片配置</h2><small id="stage-caption">依論文圖 2 示意</small></div>
+        <button type="button" id="toggle-lens" aria-controls="lens-bar lens-foot lens-panel" aria-expanded="false">放大雷射區域</button>
+      </div>
+      <div id="lens-bar" class="lens-bar" role="group" aria-label="選擇雷射用途" hidden>
+        <button type="button" data-laser="cool" aria-pressed="true">協同冷卻 · 369 nm</button>
+        <button type="button" data-laser="gate" aria-pressed="false">雙位元閘 · 515 nm</button>
+      </div>
+      <canvas id="chip" role="img" aria-label="Helios 置有 82 個環形儲存位元和 16 個操作區位元。"></canvas>
+      <div id="board-foot" class="stage-foot">
+        <div class="legend" aria-label="圖例">
+          <span><i style="--key:#7e9aa9"></i>鋇位元</span><span data-pair-legend><i style="--key:#89efd0"></i>已選 A</span>
+          <span data-pair-legend><i style="--key:#ffd394"></i>已選 B</span>
+          <span id="gate-legend" hidden><i style="--key:#89efd0"></i>這回合做閘</span>
+          <span><i style="--key:#bea8fb"></i>冷卻用鐿</span><span>綠框可做雙位元閘</span>
+        </div>
+        <output id="stage-foot-value">98 個物理量子位元</output>
+      </div>
+      <div id="lens-foot" class="stage-foot lens-foot" hidden>
+        <button type="button" id="laser-play">播放</button>
+        <output id="laser-status" aria-live="polite"></output>
+      </div>
+    </section>
+    <section class="control" aria-label="控制面板">
+      <div id="pair-panel">
+        <h2>選擇兩顆離子</h2>
+        <p>用選單指定 A 和 B，也可在起點圖上依序點兩個位元。</p>
+        <div class="fields">
+          <label>離子 A<select id="ion-a" aria-label="離子 A"></select></label>
+          <label>離子 B<select id="ion-b" aria-label="離子 B"></select></label>
+        </div>
+        <div class="buttons">
+          <button type="button" id="play" class="primary">播放流程</button>
+          <button type="button" id="next">下一步</button>
+          <button type="button" id="reset">重置</button>
+        </div>
+        <div id="stage-steps" class="step-list" role="group" aria-label="搬運步驟"></div>
+        <div class="status" aria-live="polite"><h3 id="pair-title"></h3><p id="pair-description"></p></div>
+      </div>
+      <div id="batch-panel" hidden>
+        <h2>把 49 對分成 7 批</h2>
+        <p>每批最多 8 對。4 個操作區可做雙位元閘，因此滿批分兩回合。</p>
+        <div class="batch-picks" id="batches" role="group" aria-label="選擇批次"></div>
+        <div class="buttons">
+          <button type="button" id="batch-next" class="primary">執行第 1 回合</button>
+          <button type="button" id="batch-reset">重新隨機配對</button>
+        </div>
+        <div class="status" aria-live="polite">
+          <h3 id="batch-title"></h3>
+          <div class="metric"><span id="done-pairs">0</span> <small>/ 49 對已做閘</small></div>
+          <p id="batch-description"></p>
+        </div>
+        <ul class="pair-list" id="batch-pairs" aria-label="當前批次的配對"></ul>
+      </div>
+      <div id="lens-panel" hidden>
+        <h2 id="laser-heading"></h2>
+        <p id="laser-summary"></p>
+        <ol id="laser-steps" class="laser-steps"></ol>
+        <section id="laser-phase" class="status" hidden>
+          <h3>做完閘後留下什麼？</h3>
+          <p>以論文測試的 R<sub>ZZ</sub>(π/2) 為例，四種組合會分成兩組。假如兩組原本同相，做完後會相差 90°。</p>
+          <dl class="phase"><dt>00、11</dt><dd>相位基準</dd><dt>01、10</dt><dd>相對多轉 90°</dd></dl>
+          <p class="help">測量機率在這一步維持原值。後續的量子閘可以讓相位差影響測量結果。</p>
+        </section>
+        <p class="help">光圈標記雷射直接作用的離子。光束寬度、離子位移和播放速度皆為示意。</p>
+      </div>
+    </section>
+  </div>
+  <div class="notes">
+    <section>
+      <h3>論文中的配置</h3>
+      <p>起始時，儲存環有 82 個鋇量子位元，操作區有 16 個。兩側各有四個操作區，各自的第 2 和第 4 區可做雙位元閘。</p>
+      <p class="refs"><a href="https://www.nature.com/articles/s41586-026-10676-4#Fig2" target="_blank" rel="noopener">晶片圖與搬運流程</a><a href="https://www.nature.com/articles/s41586-026-10676-4#Fig3" target="_blank" rel="noopener">電路時序量測</a></p>
+    </section>
+    <section>
+      <h3>如何閱讀這個演示</h3>
+      <p>編號、路徑與動畫速度是教學示意。單對模式追蹤兩顆標記離子，背景點用起始位置作參照。分批模式演示一個全配對的電路層。</p>
+      <p class="refs"><span>論文實測約 70 µs／雙位元閘，代表性 98 位元電路約 55 ms／層。</span></p>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const id = name => document.getElementById(name);
+  const canvas = id("chip");
+  const ctx = canvas.getContext("2d");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const colors = {
+    ink:"#e5f3f6", soft:"#a7bbc8", grid:"#253a49", line:"#60869a",
+    ba:"#7e9aa9", a:"#89efd0", b:"#ffd394", yb:"#bea8fb", gate:"#89cfff"
+  };
+  const TOTAL = 98, RING = 82, PER_BATCH = 8, PER_ROUND = 4;
+  const stages = [
+    {short:"起點", title:"起始分布", text:"82 個鋇位元在儲存環，16 個在操作區。標記 A 與 B 是接下來要做閘的那一對。"},
+    {short:"搬運", title:"重排與分流", text:"選定的離子各與一顆冷卻離子同行。環內重排後，經 X 形接點分流到同一側的快取區。"},
+    {short:"冷卻", title:"合併與協同冷卻", text:"兩組離子在同一操作區形成 Ba–Yb–Yb–Ba 晶體。冷卻雷射透過鐿離子帶走共同振動的能量。"},
+    {short:"做閘", title:"施加雙位元閘", text:"兩束雷射藉共同振動作用在兩顆鋇位元上。點「放大雷射區域」看光束怎麼照。"},
+    {short:"回存", title:"拆分與回存", text:"操作後可將晶體拆回兩組，先送往臂端儲存區，再重新排入儲存環，準備下一層。"}
+  ];
+  const durations = [0, 2300, 1150, 950, 1950];
+  const state = {mode:"pair", pair:[7,61], nextSlot:0, step:0, progress:1, running:false, auto:false,
+    pairs:[], batch:0, rounds:[]};
+  const ring = {x:169, y:191, rx:121, ry:112};
+  const junction = [328,191], portAngle = .36;
+  const lanes = [135,247];
+  const slots = [553,628,703,778];
+  const zone = i => [slots[i % 4], lanes[Math.floor(i / 4)]];
+  const gateSlot = lane => zone(lane * 4 + 1);
+  const isGate = i => i % 2 === 1;
+  const labelQ = n => "Q" + String(n).padStart(2,"0");
+  const clamp = x => Math.min(1,Math.max(0,x));
+  const lasers = {
+    cool: {
+      heading:"冷卻雷射怎麼作用？", play:"播放冷卻",
+      summary:"369 nm 紫外光主要作用在中間兩顆鐿離子。四顆離子帶電、會互相推拉，因此有共同振動。",
+      ready:"按播放，看四顆離子的振動如何一起變小。",
+      steps:["冷卻光照在離子鏈上，由鐿吸收。", "鐿帶走共同振動的能量。", "兩側鋇離子的振動也變小，可以開始做閘。"]
+    },
+    gate: {
+      heading:"做閘雷射怎麼作用？", play:"播放做閘",
+      summary:"兩道 515 nm 光束約成直角，在操作區交會。兩顆鋇同時受到沿離子鏈方向的作用。",
+      ready:"按播放，看交會的光束如何用共同振動做閘。",
+      steps:["兩道雷射脈衝在鋇離子所在的位置重疊。", "光產生的推力隨鋇的量子態而變，暫時改變共同振動。", "脈衝結束，共同振動回到原來的狀態，鋇位元留下相對相位。"]
+    }
+  };
+  const lens = {open:false, mode:"cool", progress:0, phase:-1, frame:0};
+  let frameId = 0, lastTime = null, view = null;
+
+  function shuffledPairs() {
+    const order = Array.from({length:TOTAL},(_,i)=>i+1);
+    for (let i=order.length-1;i>0;i-=1) {
+      const j=Math.floor(Math.random()*(i+1));
+      [order[i],order[j]]=[order[j],order[i]];
+    }
+    return Array.from({length:TOTAL/2},(_,i)=>order.slice(i*2,i*2+2));
+  }
+  function batchAt(index) {
+    return state.pairs.slice(index*PER_BATCH,(index+1)*PER_BATCH);
+  }
+  const activeBatch = () => batchAt(state.batch);
+  const roundsNeeded = index => Math.ceil(batchAt(index).length/PER_ROUND);
+  const currentRound = () => state.rounds[state.batch];
+  const completed = () => state.rounds.reduce((sum,round,index)=>
+    sum+Math.min(batchAt(index).length,round*PER_ROUND),0);
+  function nextPendingBatch() {
+    for(let i=1;i<=state.rounds.length;i+=1){
+      const next=(state.batch+i)%state.rounds.length;
+      if(state.rounds[next]<roundsNeeded(next))return next;
+    }
+    return -1;
+  }
+  function batchStatus() {
+    const group=activeBatch();
+    const round=currentRound();
+    const finished=round===roundsNeeded(state.batch);
+    const allDone=completed()===TOTAL/2;
+    id("done-pairs").textContent=completed();
+    id("batch-title").textContent="第 "+(state.batch+1)+" 批，共 "+group.length+" 對";
+    id("batch-description").textContent=finished
+      ? allDone ? "這一層的 49 對都已處理。" : "這一批已做完，可以查看下一個待處理批次。"
+      : round===0 ? "先把本批的離子配對、搬運到操作區並冷卻。"
+        : "第 1 回合完成。其餘晶體移到可做雙位元閘的區域。";
+    id("batch-next").textContent=finished ? allDone?"一層已完成":"下一個待處理批次" : "執行第 "+(round+1)+" 回合";
+    id("batch-next").disabled=allDone;
+    id("batches").querySelectorAll("button").forEach((button,i)=>button.setAttribute("aria-current",i===state.batch?"step":"false"));
+    id("batch-pairs").replaceChildren(...group.map(([a,b],i)=>{
+      const li=document.createElement("li");
+      li.textContent=labelQ(a)+" ＋ "+labelQ(b);
+      li.dataset.fired=String(i<round*PER_ROUND);
+      return li;
+    }));
+    id("stage-foot-value").textContent=completed()+" / 49 對已做閘";
+    canvas.setAttribute("aria-label","全配對電路層，第 "+(state.batch+1)+" 批，"+completed()+" 對已做閘。");
+  }
+  function currentLane() { return state.pair[0]%2; }
+  function pairStatus() {
+    const item=stages[state.step];
+    id("pair-title").textContent=item.title;
+    id("pair-description").textContent=item.text;
+    id("play").textContent=state.running?"暫停":state.progress<1?"繼續播放":state.step===4?"重播流程":"播放流程";
+    id("next").disabled=state.running || (state.step===4 && state.progress===1);
+    id("next").textContent=state.progress<1?"完成此步":"下一步";
+    id("stage-steps").querySelectorAll("button").forEach((button,i)=>button.setAttribute("aria-current",i===state.step?"step":"false"));
+    id("stage-foot-value").textContent=labelQ(state.pair[0])+" ＋ "+labelQ(state.pair[1]);
+    canvas.setAttribute("aria-label","Helios 晶片示意。"+labelQ(state.pair[0])+" 與 "+labelQ(state.pair[1])+"。"+item.title+"。");
+  }
+  function syncChoices() {
+    ["ion-a","ion-b"].forEach((key,i)=>{
+      const select=id(key);
+      select.value=state.pair[i];
+      for (const option of select.options) option.disabled=Number(option.value)===state.pair[1-i];
+    });
+  }
+  function stop() {
+    cancelAnimationFrame(frameId);
+    frameId=0; lastTime=null; state.running=false; state.auto=false;
+  }
+  function resetPair() {
+    stop(); state.step=0; state.progress=1; pairStatus(); draw();
+  }
+  function chooseIon(slot,n) {
+    if (n===state.pair[1-slot]) return;
+    state.pair[slot]=n; state.nextSlot=1-slot; syncChoices(); resetPair();
+  }
+  function begin(automatic) {
+    if (state.progress===1) {
+      if (state.step===4) state.step=0;
+      state.step+=1;
+      state.progress=0;
+    }
+    state.running=true; state.auto=automatic; lastTime=null;
+    pairStatus(); draw();
+    frameId=requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!state.running) return;
+    const dt=lastTime===null?0:Math.min(now-lastTime,64);
+    lastTime=now;
+    const duration=reducedMotion.matches?(state.auto?680:0):durations[state.step];
+    state.progress=duration===0?1:clamp(state.progress+dt/duration);
+    draw();
+    if (state.progress<1) { frameId=requestAnimationFrame(tick); return; }
+    const advance=state.auto && state.step<4;
+    stop(); pairStatus();
+    if (advance) begin(true);
+  }
+  function showStage(step) {
+    stop(); state.step=step; state.progress=1; pairStatus(); draw();
+  }
+  function selectMode(mode) {
+    stop(); state.mode=mode;
+    id("gate-legend").hidden=mode!=="batch";
+    document.querySelectorAll("[data-pair-legend]").forEach(item=>{item.hidden=mode!=="pair";});
+    document.querySelectorAll("[data-mode]").forEach(button=>
+      button.setAttribute("aria-pressed",String(button.dataset.mode===mode)));
+    setLens(false);
+  }
+  function stopLaser() {
+    cancelAnimationFrame(lens.frame);
+    lens.frame=0;
+  }
+  function laserStatus(phase) {
+    lens.phase=phase;
+    const info=lasers[lens.mode];
+    id("laser-status").textContent=phase<0?info.ready:info.steps[phase];
+    id("laser-steps").querySelectorAll("li").forEach((item,i)=>{
+      if(i===phase)item.setAttribute("aria-current","step");
+      else item.removeAttribute("aria-current");
+    });
+  }
+  function chooseLaser(mode) {
+    stopLaser();
+    lens.mode=mode;
+    lens.progress=0;
+    const info=lasers[mode];
+    id("laser-heading").textContent=info.heading;
+    id("laser-summary").textContent=info.summary;
+    id("laser-play").textContent=info.play;
+    id("laser-phase").hidden=mode!=="gate";
+    id("laser-steps").replaceChildren(...info.steps.map(step=>{
+      const li=document.createElement("li");
+      li.textContent=step;
+      return li;
+    }));
+    document.querySelectorAll("[data-laser]").forEach(button=>
+      button.setAttribute("aria-pressed",String(button.dataset.laser===mode)));
+    canvas.setAttribute("aria-label","操作區俯視放大示意。兩顆鋇位元在外側，兩顆冷卻用鐿在中間。"+info.summary);
+    laserStatus(-1);
+    draw();
+  }
+  function setLens(open, mode="cool") {
+    stopLaser();
+    lens.open=open;
+    id("stage").toggleAttribute("data-zoom",open);
+    id("toggle-lens").setAttribute("aria-expanded",String(open));
+    id("toggle-lens").textContent=open?"返回晶片全圖":"放大雷射區域";
+    id("stage-heading").textContent=open?"操作區雷射放大圖":"QCCD 晶片配置";
+    id("stage-caption").textContent=open?"俯視示意 · 離子在晶片上方約 65\u00a0µm":"依論文圖 2 示意";
+    for(const key of ["lens-bar","lens-foot","lens-panel"])id(key).hidden=!open;
+    id("board-foot").hidden=open;
+    id("pair-panel").hidden=open||state.mode!=="pair";
+    id("batch-panel").hidden=open||state.mode!=="batch";
+    if(open){
+      stop();
+      chooseLaser(mode);
+    }else{
+      if(state.mode==="pair")pairStatus();
+      else batchStatus();
+      draw();
+    }
+  }
+  function playLaser() {
+    stopLaser();
+    lens.progress=0;
+    laserStatus(0);
+    id("laser-play").textContent="從頭播放";
+    let start;
+    function animate(now) {
+      start??=now;
+      lens.progress=clamp((now-start)/4100);
+      const phase=lens.progress<.23?0:lens.progress<.82?1:2;
+      if(phase!==lens.phase)laserStatus(phase);
+      draw();
+      if(lens.progress<1)lens.frame=requestAnimationFrame(animate);
+      else{
+        lens.frame=0;
+        id("laser-play").textContent=lens.mode==="cool"?"重播冷卻":"重播做閘";
+      }
+    }
+    lens.frame=requestAnimationFrame(animate);
+  }
+  function label(text,x,y,opts={}) {
+    ctx.font=(opts.bold?"650 ":"")+Math.max(opts.size??16,11/view.scale)+"px 'Microsoft JhengHei', system-ui, sans-serif";
+    ctx.textAlign=opts.align??"left"; ctx.textBaseline="middle";
+    ctx.fillStyle=opts.color??colors.soft; ctx.fillText(text,x,y);
+  }
+  function project(u,v) {
+    return view.portrait?[391-v,(u*.675)+28]:[u,v];
+  }
+  function dot(x,y,size,fill,stroke) {
+    ctx.beginPath(); ctx.arc(x,y,size,0,2*Math.PI);
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+  }
+  function track(points,color,width=1,dash=[]) {
+    ctx.beginPath();ctx.lineWidth=width;ctx.strokeStyle=color;ctx.setLineDash(dash);
+    points.forEach((point,i)=>{const xy=project(...point);if(i===0)ctx.moveTo(...xy);else ctx.lineTo(...xy);});
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  function box(x,y,w,h,fill,stroke,r=5) {
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.4;ctx.stroke();}
+  }
+  function segment(x,y,w,h,fill,stroke,r=5) {
+    const a=project(x,y),b=project(x+w,y+h);
+    box(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),fill,stroke,r);
+  }
+  function ringPoint(a) { return [ring.x+ring.rx*Math.cos(a),ring.y+ring.ry*Math.sin(a)]; }
+  function ringAngle(i) { return 2*Math.PI*(i-.5)/RING; }
+  function initialPoint(i) {
+    if(i<=RING)return ringPoint(ringAngle(i));
+    const j=i-RING-1;
+    const [x,y]=zone(Math.floor(j/2));
+    return [x+(j%2===0?-10:10),y];
+  }
+  function along(path,f) {
+    if(f<=0)return path[0];
+    if(f>=1)return path.at(-1);
+    const lengths=path.slice(1).map((b,i)=>Math.hypot(b[0]-path[i][0],b[1]-path[i][1]));
+    let distance=lengths.reduce((a,b)=>a+b,0)*f;
+    for(let i=0;i<lengths.length;i+=1){
+      if(lengths[i]===0)continue;
+      if(distance<=lengths[i])return path[i].map((v,j)=>v+(path[i+1][j]-v)*distance/lengths[i]);
+      distance-=lengths[i];
+    }
+    return path.at(-1);
+  }
+  function cachePoint(slot) {return [slot===0?478:431,lanes[currentLane()]];}
+  function gatePoint(slot) {
+    const [x,y]=gateSlot(currentLane());
+    return [x+(slot===0?22:-22),y];
+  }
+  function intoCache(n,slot) {
+    const home=initialPoint(n), destination=cachePoint(slot), lane=destination[1];
+    if(n<=RING){
+      const raw=ringAngle(n), a=raw<=Math.PI?raw:raw-2*Math.PI;
+      const port=a<0?-portAngle:portAngle;
+      const arc=Array.from({length:22},(_,i)=>ringPoint(a+(port-a)*i/21));
+      arc[0]=home;
+      return [...arc,junction,[384,lane],destination];
+    }
+    if(home[1]===lane)return [home,destination];
+    return [home,[384,home[1]],junction,[384,lane],destination];
+  }
+  function ionPosition(n,slot) {
+    const p=state.progress;
+    if(state.step===0)return initialPoint(n);
+    if(state.step===1)return along(intoCache(n,slot),clamp(2*p-slot));
+    if(state.step===2)return along([cachePoint(slot),gatePoint(slot)],p);
+    if(state.step===3)return gatePoint(slot);
+    const end=gatePoint(slot), leg=[slot===0?936:908,end[1]];
+    return along([end,leg,[825,end[1]],cachePoint(slot),...intoCache(n,slot).reverse()],clamp(2*p-slot));
+  }
+  function glow(point,size,color){
+    const [x,y]=project(...point);
+    const r=Math.max(size,3/view.scale);
+    const g=ctx.createRadialGradient(x,y,0,x,y,r*3.1);
+    g.addColorStop(0,color+"aa");g.addColorStop(1,color+"00");
+    dot(x,y,r*3.1,g);dot(x,y,r,color);dot(x-r*.24,y-r*.24,r*.32,"#f5fffc");
+  }
+  function paintGrid(){
+    for(let x=18;x<view.w;x+=24)for(let y=18;y<view.h;y+=24)dot(x,y,1,colors.grid);
+  }
+  function paintBoard(){
+    const around=Array.from({length:101},(_,i)=>ringPoint(2*Math.PI*i/100));
+    track(around,"#253f50",22);track(around,"#557487",1.4);
+    [[ringPoint(-portAngle),junction,ringPoint(portAngle)],[[384,lanes[0]],junction,[384,lanes[1]]],
+      [[384,lanes[0]],[952,lanes[0]]],[[384,lanes[1]],[952,lanes[1]]]].forEach(path=>{
+      track(path,"#253f50",22);track(path,"#56778a",1.5);
+    });
+    const j=project(...junction);dot(...j,8,"#496a81","#a9cbd6");
+    for(const lane of lanes){
+      segment(399,lane-18,91,36,"#284358","#50748a");
+      segment(839,lane-18,109,36,"#243948","#4d6879");
+    }
+    for(let i=0;i<8;i+=1){
+      const [x,y]=zone(i), capable=isGate(i);
+      segment(x-32,y-21,64,42,capable?"#215247":"#223e51",capable?"#6dac96":"#4c7289");
+      const center=project(x,y+(view.portrait?(i<4?-37:37):39));
+      label((i<4?"上":"下")+(i%4+1),...center,{size:14,align:"center",color:capable?"#97e0bd":"#acc0cd"});
+    }
+    const c=project(ring.x,ring.y);
+    label("儲存環",c[0],c[1]-13,{size:26,align:"center",bold:true,color:colors.ink});
+    label("82 個初始鋇位元",c[0],c[1]+19,{size:16,align:"center"});
+    if(view.portrait){
+      label("X 形接點",j[0]+25,j[1],{size:16});
+      const a=project(441,191);label("快取區",...a,{size:17,align:"center"});
+      const b=project(529,191);label("操作區",...b,{size:18,align:"center",bold:true,color:colors.ink});
+      const t=project(900,191);label("臂端儲存",...t,{size:16,align:"center"});
+    }else{
+      label("X 形接點",j[0],j[1]+105,{size:17,align:"center"});
+      label("快取區",443,90,{size:17,align:"center"});
+      label("量子操作區",665,76,{size:22,align:"center",bold:true,color:colors.ink});
+      label("臂端儲存",896,90,{size:17,align:"center"});
+    }
+  }
+  function paintPopulation(excluded,includeOperated){
+    const max=includeOperated?TOTAL:RING;
+    for(let i=1;i<=max;i+=1){
+      if(excluded.includes(i))continue;
+      dot(...project(...initialPoint(i)),i<=RING?2.7:4,colors.ba);
+    }
+  }
+  function crystal(center, beam, strong) {
+    const [x,y]=center;
+    if(beam){
+      const stroke=strong?4:2;
+      track([[x-25,y-34],[x+25,y+34]],colors.gate,stroke);
+      track([[x+25,y-34],[x-25,y+34]],colors.gate,stroke);
+    }
+    dot(...project(x-7,y),4.2,colors.yb);dot(...project(x+7,y),4.2,colors.yb);
+  }
+  function paintPair(){
+    const gateIndex=currentLane()*4+1;
+    const occupied=[RING+1+2*gateIndex,RING+2+2*gateIndex];
+    paintPopulation(state.step===2||state.step===3?[...state.pair,...occupied]:state.pair,true);
+    if(state.step>=1&&state.step<=3){
+      state.pair.forEach((n,i)=>{
+        const path=intoCache(n,i);
+        track(path,i===0?"#72bca8":"#aa9272",1.4,[5,4]);
+      });
+    }
+    if((state.step===2&&state.progress>.72)||state.step===3)crystal(gateSlot(currentLane()),state.step===3,state.progress>.25);
+    state.pair.forEach((n,i)=>{
+      const pos=ionPosition(n,i),color=i===0?colors.a:colors.b;
+      if(state.step===1||(state.step===4&&state.progress>0&&state.progress<1)){
+        dot(...project(pos[0]-10,pos[1]+6),3.6,colors.yb);
+      }
+      glow(pos,6.7,color);
+      const [x,y]=project(...pos);
+      const atGate=state.step===3 || (state.step===2&&state.progress>.75);
+      const clearance=view.portrait?58:25;
+      const shift=atGate?(i===0?clearance:-clearance):0;
+      const align=atGate?(i===0?"left":"right"):"center";
+      label(labelQ(n),x+shift,y-(view.portrait?14:19),{color,size:16,bold:true,align});
+    });
+  }
+  function batchZones(){
+    const group=activeBatch();
+    const round=currentRound();
+    return group.flatMap((pair,i)=>{
+      if(round===2&&i<PER_ROUND)return [];
+      const site=i<PER_ROUND?i*2+1:round===2?(i-PER_ROUND)*2+1:(i-PER_ROUND)*2;
+      const firing=round===1&&i<PER_ROUND||round===2&&i>=PER_ROUND;
+      return [{pair,site,firing}];
+    });
+  }
+  function paintBatch(){
+    const group=activeBatch();
+    paintPopulation(group.flat(),false);
+    for(const {site,firing} of batchZones()){
+      const [x,y]=zone(site);
+      crystal([x,y],firing,firing);
+      const hue=firing?colors.a:colors.ba;
+      dot(...project(x-15,y),4.6,hue);dot(...project(x+15,y),4.6,hue);
+    }
+  }
+  function lensLine(from,to,color,width=1,dash=[]){
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);
+    ctx.beginPath();ctx.moveTo(...from);ctx.lineTo(...to);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function paintBeam(from,to,color,active,spread){
+    lensLine(from,to,color+(active?"27":"13"),spread);
+    lensLine(from,to,color+(active?"62":"31"),9);
+    lensLine(from,to,color+(active?"ec":"9f"),1.8);
+    const angle=Math.atan2(to[1]-from[1],to[0]-from[0]);
+    const x=from[0]+(to[0]-from[0])*.18,y=from[1]+(to[1]-from[1])*.18;
+    for(const offset of [-.52,.52]){
+      lensLine([x,y],[x-12*Math.cos(angle+offset),y-12*Math.sin(angle+offset)],color,2);
+    }
+  }
+  function paintLens(){
+    paintGrid();
+    const cool=lens.mode==="cool", p=lens.progress;
+    const active=p>0 && p<.82;
+    const hue=cool?colors.yb:"#80edb4";
+    const cy=158;
+    const envelope=cool?18*(1-clamp(p/.82)):19*Math.sin(Math.PI*clamp((p-.23)/.59));
+    const motion=reducedMotion.matches?0:envelope*Math.sin(p*12*Math.PI);
+    const names=state.mode==="pair"?[labelQ(state.pair[1]),"冷卻用","冷卻用",labelQ(state.pair[0])]:["量子位元","冷卻用","冷卻用","量子位元"];
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(18,14,514,255,14);ctx.clip();
+    box(18,14,514,255,"#172a38");
+    if(cool){
+      paintBeam([275,21],[275,254],hue,active,158);
+    }else{
+      paintBeam([137,20],[387,270],hue,active,166);
+      paintBeam([413,20],[163,270],hue,active,166);
+    }
+    lensLine([44,cy],[506,cy],"#a6bac575",1.6,[6,6]);
+    ctx.restore();
+    box(18,14,514,255,null,"#3c5765",14);
+    if(cool){
+      label("369 nm 紫外光",31,38,{color:hue,bold:true});
+    }else{
+      label("515 nm 光束 1",31,38,{color:hue,bold:true});
+      label("515 nm 光束 2",519,38,{color:hue,bold:true,align:"right"});
+    }
+    const xs=[164,238,312,386];
+    const positions=xs.map((x,i)=>x+motion*(i===0||i===3?1:.7));
+    lensLine([positions[0],cy],[positions[3],cy],"#ccdad6a0",2);
+    positions.forEach((x,i)=>{
+      const ytterbium=i===1||i===2;
+      const color=ytterbium?colors.yb:i===0?colors.b:colors.a;
+      if(cool===ytterbium){
+        dot(x,cy,29,hue+(active?"33":"16"),hue);
+      }
+      dot(x,cy,18,color);
+      dot(x-5,cy-5,5,"#ffffffa8");
+      label(ytterbium?"Yb":"Ba",xs[i],205,{color,size:21,bold:true,align:"center"});
+      label(names[i],xs[i],229,{color:colors.ink,size:14,align:"center"});
+    });
+    label("┄  離子鏈方向",274,291,{size:15,align:"center"});
+  }
+  function draw() {
+    const width=canvas.clientWidth,height=canvas.clientHeight;
+    if(!width||!height)return;
+    const dpr=Math.min(devicePixelRatio||1,2);
+    const w=Math.round(width*dpr),h=Math.round(height*dpr);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+    const portrait=width<550;
+    const vw=lens.open?550:portrait?397:1002,vh=lens.open?308:portrait?690:375;
+    const scale=Math.min(width/vw,height/vh);
+    view={w:vw,h:vh,scale,portrait,x:(width-vw*scale)/2,y:(height-vh*scale)/2};
+    ctx.translate(view.x,view.y);ctx.scale(scale,scale);
+    if(lens.open){paintLens();return;}
+    paintGrid();paintBoard();
+    if(state.mode==="pair")paintPair();else paintBatch();
+  }
+  function chooseOnBoard(event){
+    if(lens.open || state.mode!=="pair" || state.running || !view)return;
+    const frame=canvas.getBoundingClientRect();
+    const point=[(event.clientX-frame.left-view.x)/view.scale,(event.clientY-frame.top-view.y)/view.scale];
+    if((state.step===2||state.step===3)&&state.progress===1){
+      const [x,y]=project(...gateSlot(currentLane()));
+      if(Math.abs(x-point[0])<36 && Math.abs(y-point[1])<30)setLens(true,state.step===2?"cool":"gate");
+      return;
+    }
+    if(state.step!==0)return;
+    let best=0,distance=Infinity;
+    for(let i=1;i<=TOTAL;i+=1){
+      const p=project(...initialPoint(i)),d=Math.hypot(p[0]-point[0],p[1]-point[1]);
+      if(d<distance){best=i;distance=d;}
+    }
+    if(distance>15/view.scale)return;
+    const slot=best===state.pair[1-state.nextSlot]?1-state.nextSlot:state.nextSlot;
+    chooseIon(slot,best);
+  }
+  function repeatButton(container,count,label,callback){
+    const fragment=document.createDocumentFragment();
+    for(let i=0;i<count;i+=1){
+      const button=document.createElement("button");
+      button.type="button";button.textContent=label(i);button.addEventListener("click",()=>callback(i));
+      fragment.append(button);
+    }
+    container.append(fragment);
+  }
+  for(let i=1;i<=TOTAL;i+=1){
+    for(const key of ["ion-a","ion-b"]){
+      const opt=document.createElement("option");
+      opt.value=i;opt.textContent=labelQ(i)+(i<=RING?"（儲存環）":"（操作區）");
+      id(key).append(opt);
+    }
+  }
+  syncChoices();
+  id("ion-a").addEventListener("change",event=>chooseIon(0,Number(event.target.value)));
+  id("ion-b").addEventListener("change",event=>chooseIon(1,Number(event.target.value)));
+  id("play").addEventListener("click",()=>{if(state.running){stop();pairStatus();}else begin(true);});
+  id("next").addEventListener("click",()=>begin(false));
+  id("reset").addEventListener("click",resetPair);
+  repeatButton(id("stage-steps"),stages.length,i=>stages[i].short,showStage);
+  repeatButton(id("batches"),7,i=>String(i+1),i=>{state.batch=i;batchStatus();draw();});
+  canvas.addEventListener("pointerdown",chooseOnBoard);
+  id("toggle-lens").addEventListener("click",()=>setLens(!lens.open,state.mode==="batch"||state.step===3?"gate":"cool"));
+  id("laser-play").addEventListener("click",playLaser);
+  document.querySelectorAll("[data-laser]").forEach(button=>button.addEventListener("click",()=>chooseLaser(button.dataset.laser)));
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&lens.open){setLens(false);id("toggle-lens").focus();}
+  });
+  document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>selectMode(button.dataset.mode)));
+  id("batch-next").addEventListener("click",()=>{
+    if(currentRound()<roundsNeeded(state.batch))state.rounds[state.batch]+=1;
+    else {
+      const next=nextPendingBatch();
+      if(next>=0)state.batch=next;
+    }
+    batchStatus();draw();
+  });
+  function resetBatches(){state.pairs=shuffledPairs();state.batch=0;state.rounds=Array(Math.ceil(state.pairs.length/PER_BATCH)).fill(0);}
+  id("batch-reset").addEventListener("click",()=>{resetBatches();batchStatus();draw();});
+  resetBatches();
+  selectMode("pair");
+  new ResizeObserver(draw).observe(canvas);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¹⁷¹Yb⁺｜照射時間與讀出機率</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f6f7f3; --ink: #182928; --muted: #516564; --line: #d5ded7;
+    --white: #fffefa; --blue: #285ac0; --teal: #0d725d; --amber: #94601b;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+  main { width: min(1180px, calc(100% - 56px)); margin: auto; padding: 36px 0 32px; }
+  h1 { margin: 0; font-size: clamp(31px, 4.1vw, 54px); letter-spacing: -.05em; }
+  h2 { margin: 0; font-size: 19px; }
+  p { margin: 0; line-height: 1.65; }
+  .intro p { margin-top: 8px; color: var(--muted); font-size: 15px; }
+  .mode { display: flex; gap: 5px; margin: 23px 0 13px; }
+  button, input, select { font: inherit; }
+  button, select { cursor: pointer; }
+  button, select { border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); padding: 7px 12px; }
+  button:hover, select:hover { border-color: #71998b; }
+  button[aria-pressed="true"] { background: #1b493e; border-color: #1b493e; color: #fff; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 285px; gap: 14px; }
+  .plot, .controls { background: var(--white); border: 1px solid var(--line); border-radius: 16px; min-width: 0; }
+  .plot { padding: 17px 18px 13px; }
+  .plot-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 7px 13px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; gap: 5px; align-items: center; }
+  .legend i { display: inline-block; width: 17px; height: 0; border-top: 2px solid currentColor; }
+  canvas { display: block; width: 100%; height: clamp(266px, 39vw, 420px); touch-action: pan-y; }
+  .plot-note { font-size: 13px; color: var(--muted); }
+  .controls { padding: 17px; display: flex; flex-direction: column; gap: 15px; }
+  .measure { display: flex; flex-direction: column; gap: 2px; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+  .measure span, label, .results dt { font-size: 14px; }
+  .measure output { font-size: 44px; font-weight: 720; line-height: 1.15; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .slider-head, .threshold { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .slider-head output, .results dd { font: 650 14px ui-monospace, Consolas, monospace; color: var(--teal); }
+  input[type="range"] { display: block; width: 100%; margin: 8px 0 0; accent-color: var(--teal); }
+  .points { display: flex; flex-wrap: wrap; gap: 6px; }
+  .points button, .controls select { font-size: 13px; padding: 6px 9px; min-height: 34px; }
+  .results { margin: 0; display: grid; gap: 7px; }
+  .results div { display: flex; justify-content: space-between; gap: 5px; }
+  .results dd { margin: 0; }
+  .controls p, .explain { font-size: 13px; color: var(--muted); }
+  .explain { border-left: 3px solid #a1b9ab; padding: 0 12px; margin-top: 17px; }
+  .explain a { color: var(--teal); text-underline-offset: 3px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 770px) {
+    main { width: calc(100% - 24px); padding-top: 23px; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .plot { padding-inline: 10px; }
+    .controls { order: -1; }
+    .measure { flex-direction: row; justify-content: space-between; align-items: center; }
+    .measure output { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <h1>照射多久，會測到 |1⟩？</h1>
+    <p>以 ¹⁷¹Yb⁺ 比較兩個步驟。微波脈衝改變量子態，螢光讀出以光子計數辨認量子態。</p>
+  </header>
+  <div class="mode" role="group" aria-label="選擇掃描的時間">
+    <button type="button" data-mode="drive" aria-pressed="true">微波脈衝</button>
+    <button type="button" data-mode="readout" aria-pressed="false">螢光讀出</button>
+  </div>
+  <div class="layout">
+    <section class="plot" aria-labelledby="plot-title">
+      <div class="plot-head">
+        <h2 id="plot-title">拉比振盪</h2>
+        <div id="legend" class="legend" hidden>
+          <span><i style="color:#285ac0"></i>初態 |1⟩</span>
+          <span><i style="color:#0d725d;border-top-style:dashed"></i>兩態各半</span>
+          <span><i style="color:#94601b;border-top-style:dotted"></i>初態 |0⟩</span>
+        </div>
+      </div>
+      <canvas id="chart" role="img" aria-label="微波脈衝時間和測得 1 的機率。3 微秒為 50%，6 微秒為 100%。"></canvas>
+      <p class="plot-note" id="plot-note">從 |0⟩ 出發，共振微波的理想曲線。讀出階段視為理想測量。</p>
+    </section>
+    <section class="controls" aria-label="時間及模型參數">
+      <div class="measure"><span id="value-label">測到 |1⟩ 的機率</span><output id="probability" for="time">50.0%</output></div>
+      <div>
+        <div class="slider-head"><label id="time-label" for="time">微波脈衝時間</label><output id="time-value" for="time">3.00 µs</output></div>
+        <input id="time" type="range" min="0" max="12" step="0.01" value="3">
+      </div>
+      <div class="points" id="pulse-points" role="group" aria-label="微波脈衝時間範例">
+        <button type="button" data-time="0">0</button>
+        <button type="button" data-time="3">π/2</button>
+        <button type="button" data-time="6">π</button>
+        <button type="button" data-time="12">2π</button>
+      </div>
+      <p id="drive-note">此例的 π 脈衝為 6 µs，因此 π/2 脈衝是 3 µs。</p>
+      <div id="threshold-control" class="threshold" hidden>
+        <label for="threshold">判為 |1⟩ 的光子數門檻</label>
+        <select id="threshold">
+          <option value="1">≥ 1</option><option value="2" selected>≥ 2</option>
+          <option value="3">≥ 3</option><option value="4">≥ 4</option>
+        </select>
+      </div>
+      <dl id="readout-results" class="results" hidden>
+        <div><dt>初態 |1⟩</dt><dd id="bright-result"></dd></div>
+        <div><dt>初態 |0⟩</dt><dd id="dark-result"></dd></div>
+      </dl>
+      <p id="readout-note" hidden>長短與門檻一起決定讀出結果。上方顯示初態 |0⟩ 和 |1⟩ 各半時的判讀機率。</p>
+    </section>
+  </div>
+  <p class="explain" id="model-note"></p>
+  <p class="explain">參考 <a href="https://doi.org/10.1103/PhysRevA.76.052314" target="_blank" rel="noopener">Olmschenk 等人（2007），圖 7</a>。曲線由模型計算。</p>
+</main>
+<script>
+(() => {
+  "use strict";
+  const byId = (id) => document.getElementById(id);
+  const chart = byId("chart");
+  const time = byId("time");
+  const threshold = byId("threshold");
+  const colors = { blue: "#285ac0", teal: "#0d725d", amber: "#94601b", text: "#394f4a" };
+  const PI_US = 6;
+  const BRIGHT_PER_US = 12 / 1000;
+  const DARK_PER_US = 0.25 / 1000;
+  const state = { mode: "drive", times: { drive: 3, readout: 500 }, threshold: 2 };
+
+  function rabi(t) {
+    return Math.sin(Math.PI * t / (2 * PI_US)) ** 2;
+  }
+  function poissonAtLeast(k, mean) {
+    let probability = Math.exp(-mean);
+    let below = probability;
+    for (let n = 1; n < k; n += 1) {
+      probability *= mean / n;
+      below += probability;
+    }
+    return Math.min(1, Math.max(0, 1 - below));
+  }
+  function bright(t) { return poissonAtLeast(state.threshold, BRIGHT_PER_US * t); }
+  function dark(t) { return poissonAtLeast(state.threshold, DARK_PER_US * t); }
+  function mixed(t) { return (bright(t) + dark(t)) / 2; }
+  const models = {
+    drive: { max: 12, step: 0.01, ticks: [0, 3, 6, 9, 12], xTitle: "微波脈衝時間（µs）",
+      curves: [{ value: rabi, color: colors.blue, dash: [] }] },
+    readout: { max: 1000, step: 1, ticks: [0, 250, 500, 750, 1000], xTitle: "讀出雷射照射時間（µs）",
+      curves: [{ value: bright, color: colors.blue, dash: [] },
+        { value: mixed, color: colors.teal, dash: [8, 4] },
+        { value: dark, color: colors.amber, dash: [2, 4] }] }
+  };
+  const percent = (value) => (100 * value).toFixed(1) + "%";
+
+  function setMode(mode) {
+    state.mode = mode;
+    const drive = mode === "drive";
+    const model = models[mode];
+    document.querySelectorAll("[data-mode]").forEach((button) =>
+      button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
+    byId("plot-title").textContent = drive ? "拉比振盪" : "螢光光子計數";
+    byId("time-label").textContent = drive ? "微波脈衝時間" : "讀出雷射照射時間";
+    byId("value-label").textContent = drive ? "測到 |1⟩ 的機率" : "兩態各半時判為 |1⟩";
+    byId("legend").hidden = drive;
+    byId("pulse-points").hidden = !drive;
+    byId("drive-note").hidden = !drive;
+    ["threshold-control", "readout-results", "readout-note"].forEach((id) => { byId(id).hidden = drive; });
+    byId("plot-note").textContent = drive ? "從 |0⟩ 出發，共振微波的理想曲線。讀出階段視為理想測量。"
+      : "三條曲線顯示不同初態準備下，光子計數達到門檻的機率。";
+    byId("model-note").textContent = drive ? "共振且微波振幅固定時，P(1) = sin²(Ωt/2)。Ω 是拉比角頻率。當 Ωt = π/2，兩態振幅大小皆為 1/√2，測到 |1⟩ 的機率為 1/2。"
+      : "示意模型用泊松分布模擬計數，亮態與暗態的平均偵測率分別為 12 和 0.25 光子/ms。模型採固定速率，省略讀出期間的狀態跳轉。";
+    time.max = model.max;
+    time.step = model.step;
+    time.value = state.times[mode];
+    render();
+  }
+
+  function line(ctx, x1, y1, x2, y2, color, width = 1, dash = []) {
+    ctx.beginPath(); ctx.setLineDash(dash);
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function label(ctx, text, x, y, options = {}) {
+    ctx.font = (options.size ?? 12) + "px 'Microsoft JhengHei', system-ui, sans-serif";
+    ctx.fillStyle = options.color ?? colors.text;
+    ctx.textAlign = options.align ?? "left"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y);
+  }
+  function horizontalBounds(width) {
+    return { left: 46, right: width - 20 };
+  }
+  function render() {
+    const { mode } = state;
+    const model = models[mode];
+    const t = state.times[mode];
+    const probability = mode === "drive" ? rabi(t) : mixed(t);
+    const timeText = t.toFixed(mode === "drive" ? 2 : 0) + " µs";
+    byId("time-value").textContent = timeText;
+    byId("probability").textContent = percent(probability);
+    time.setAttribute("aria-valuetext", timeText + "，機率 " + percent(probability));
+    if (mode === "readout") {
+      byId("bright-result").textContent = percent(bright(t));
+      byId("dark-result").textContent = percent(dark(t));
+    }
+    chart.setAttribute("aria-label", model.xTitle + "與判為 1 的機率曲線，目前 " + timeText + "，" + percent(probability));
+    const { width, height } = chart.getBoundingClientRect();
+    if (width === 0 || height === 0) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (chart.width !== pixelWidth || chart.height !== pixelHeight) {
+      chart.width = pixelWidth;
+      chart.height = pixelHeight;
+    }
+    const ctx = chart.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const { left, right } = horizontalBounds(width);
+    const top = 39, bottom = height - 53;
+    const x = (value) => left + value / model.max * (right - left);
+    const y = (value) => bottom - value * (bottom - top);
+
+    label(ctx, mode === "drive" ? "測到 |1⟩ 的機率" : "判為 |1⟩ 的機率", left, 18);
+    for (const value of [0, 0.25, 0.5, 0.75, 1]) {
+      const row = y(value);
+      const half = value === 0.5;
+      line(ctx, left, row, right, row, half ? "#79998b" : "#dfe6df", 1, half ? [5, 4] : []);
+      label(ctx, (value * 100) + "%", left - 7, row, { align: "right" });
+    }
+    for (const value of model.ticks) {
+      const column = x(value);
+      line(ctx, column, top, column, bottom, "#e7ebe5");
+      label(ctx, String(value), column, bottom + 15, { align: "center" });
+    }
+    line(ctx, left, top, left, bottom, "#8da49a");
+    line(ctx, left, bottom, right, bottom, "#8da49a");
+    label(ctx, model.xTitle, (left + right) / 2, height - 12, { align: "center" });
+    line(ctx, x(t), top, x(t), bottom, "#9eaee0", 1.2, [3, 4]);
+
+    for (const curve of model.curves) {
+      ctx.beginPath();
+      ctx.setLineDash(curve.dash);
+      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = curve.color;
+      for (let i = 0; i <= 240; i += 1) {
+        const value = model.max * i / 240;
+        if (i === 0) ctx.moveTo(x(value), y(curve.value(value)));
+        else ctx.lineTo(x(value), y(curve.value(value)));
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(x(t), y(probability), 5.5, 0, 2 * Math.PI);
+    ctx.fillStyle = mode === "drive" ? colors.blue : colors.teal; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#fffefa"; ctx.stroke();
+  }
+
+  function setTime(value) {
+    const model = models[state.mode];
+    const clamped = Math.max(0, Math.min(model.max, value));
+    state.times[state.mode] = Math.round(clamped / model.step) * model.step;
+    time.value = state.times[state.mode];
+    render();
+  }
+  document.querySelectorAll("[data-mode]").forEach((button) =>
+    button.addEventListener("click", () => setMode(button.dataset.mode)));
+  document.querySelectorAll("[data-time]").forEach((button) =>
+    button.addEventListener("click", () => setTime(Number(button.dataset.time))));
+  time.addEventListener("input", () => setTime(Number(time.value)));
+  threshold.addEventListener("change", () => { state.threshold = Number(threshold.value); render(); });
+  chart.addEventListener("pointerdown", (event) => {
+    const bounds = chart.getBoundingClientRect();
+    const { left, right } = horizontalBounds(bounds.width);
+    setTime((event.clientX - bounds.left - left) / (right - left) * models[state.mode].max);
+  });
+  setMode("drive");
+  new ResizeObserver(render).observe(chart);
+})();
+</script>
+</body>
+</html>
