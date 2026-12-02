@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一對離子，在哪裡做閘？</title>
+<style>
+:root{font:100%/1.55 "Microsoft JhengHei",system-ui,sans-serif;color:#193b32;background:#f3f4ec}*{box-sizing:border-box}
+body{margin:0}main{max-width:1180px;margin:auto;padding:22px clamp(14px,4vw,48px) 35px}a{color:#155f48;text-underline-offset:4px}
+h1{margin:18px 0 7px;font-size:clamp(2rem,5vw,3.35rem);line-height:1.15;letter-spacing:-.04em}p,h2{margin:0}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 12px}.step{font-weight:bold;margin-right:auto;font-size:1.08rem}
+button{font:inherit;border-radius:8px;border:1px solid #9db7a6;padding:8px 15px;background:#fff;color:#15543f;cursor:pointer}button.primary{background:#16644c;border-color:#16644c;color:white;font-weight:bold}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #c48c27;outline-offset:3px}input{accent-color:#14644d}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:13px}.panel{background:white;border:1px solid #cbd8ce;border-radius:14px;overflow:hidden;min-width:0}
+.panel h2{padding:13px 18px;font-size:1.25rem}.diagram{display:block;width:100%;height:auto;background:#12352f}.caption{min-height:5.4em;padding:13px 18px}
+.trial{margin:15px 0 7px;padding:11px 15px;border-left:4px solid #b57724;background:#f9f0dc}.trial label{font-weight:bold;cursor:pointer}.trial p,footer{color:#486052;font-size:.91rem}footer{margin-top:12px}
+@media(max-width:730px){.compare{grid-template-columns:1fr}.caption{min-height:0}.toolbar{gap:6px}.step{width:100%}main{padding-top:14px}}
+</style></head><body><main>
+<a href="index.html">← 演示首頁</a><h1>同一對離子，在哪裡做閘？</h1>
+<p>兩邊都選第 2 和第 8 顆，輸入都是 00。逐步比較原位做閘與先搬運再做閘。</p>
+<div class="toolbar"><span class="step" id="step" aria-live="polite"></span><button id="prev">上一步</button><button class="primary" id="next"></button><button id="reset">重來</button></div>
+<div class="compare">
+<section class="panel"><h2>長鏈｜留在原位</h2><canvas class="diagram" width="460" height="236" id="long" role="img" aria-label="十顆離子同在一條鏈"></canvas><p class="caption" id="left" aria-live="polite"></p></section>
+<section class="panel"><h2>小操作區｜QCCD 分區</h2><canvas class="diagram" width="460" height="236" id="zone" role="img" aria-label="指定離子從儲存區移到操作區"></canvas><p class="caption" id="right" aria-live="polite"></p></section>
+</div>
+<div class="trial"><label><input type="checkbox" id="extra"> 試試看：讓長鏈的雷射也帶動一個鄰近振動模式</label><p>切換後比較關光時的軌跡。理想控制下，兩種架構都能完成同一道糾纏閘。</p></div>
+<footer>下方的圈畫的是振動在相空間中的位移。回到白點代表振動回到初態。圖中的距離、軌跡及動畫時間為教學示意。<a href="https://iontrap.duke.edu/files/2025/03/science.1231298.pdf#page=2">Monroe 與 Kim，2013</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+const names=["選定離子","安排位置","準備振動","施加做閘雷射","結束脈衝"];
+const actions=["比較位置","比較冷卻","開啟做閘雷射","關光看結果","再看一次"];
+const captions=[
+ ["只選深綠色的第 2、8 顆作為量子閘的目標。其餘八顆與它們排在同一個阱裡。","同樣從十顆離子出發。第 2、8 顆在儲存區等候配對，操作區暫時空著。"],
+ ["兩顆留在原位，做閘時仍會用到整條鏈的共同振動。","依序改變電極電壓，讓困住第 2、8 顆的位置移動，把它們送到同一小區。其他八顆留在儲存區。"],
+ ["原位的鏈也需要先冷卻。這一輪沒有搬運，所以沒有這一趟搬運造成的額外振動。","搬運可能增加振動能量。視需要先再冷卻局部離子串，再開做閘雷射。這一步會占用操作時間。"],
+ ["金色光束照第 2、8 顆。推力取決於內部量子態，並耦合整條鏈的振動。切換下方選項可看另一個模式也被帶動的情況。","金色光束同樣照第 2、8 顆。此時它們共用局部短鏈的振動，儲存區的離子留在原位。較少的模式讓脈衝較容易控制。"],
+ ["理想脈衝讓受驅動的振動回到起點。兩顆離子留下聯合相位，輸入 00 可以變成 00 與 11 的糾纏態。","理想脈衝同樣能製備目標糾纏態。這次控制的是局部振動，代價是前面多了搬運與可能的再冷卻。"]
+];
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+let step=0,frame=0;
+function paint(local,t){
+ const canvas=el(local?"zone":"long"),c=canvas.getContext("2d");
+ const dpi=Math.min(devicePixelRatio||1,3),width=Math.max(1,Math.round(canvas.clientWidth*dpi)),height=Math.round(width*236/460);
+ if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+ c.setTransform(width/460,0,0,height/236,0,0);c.fillStyle="#12352f";c.fillRect(0,0,460,236);
+ const text=(s,x,y,size=14,color="#dbefe3",align="left")=>{c.fillStyle=color;c.font=size+'px "Microsoft JhengHei",system-ui,sans-serif';c.textAlign=align;c.fillText(s,x,y)};
+ const line=(x,y,X,Y,col,w=2)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=col;c.lineWidth=w;c.stroke()};
+ const circle=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=col;c.fill()};
+ text(local?"儲存區":"共同振動的十顆離子",18,25);if(local){text("小操作區",351,25);c.strokeStyle="#709786";c.strokeRect(342,37,103,66)}
+ const move=step===0?0:step===1?t:1,phase=step===3?Math.sin(2*Math.PI*t*3):0;
+ const extra=el("extra").checked&&!local;
+ line(19,74,local?303:438,74,"#71988a");if(local)line(351,74,434,74,"#71988a");
+ for(let i=1;i<=10;i++){
+   const selected=i===2||i===8,base=local?24+(i-1)*30:27+(i-1)*45;
+   let x=local&&selected?base+move*((i===2?370:418)-base):base,y=74;
+   if(local&&selected&&step===1)y-=Math.sin(Math.PI*t)*(i===2?29:18);
+   if(step===3&&(!local||selected))x+=phase*3.4+(extra?2.5*Math.sin(i*.8)*Math.sin(7*t):0);
+   if(selected&&step===3){line(x-10,33,x,60,"#efbc6b",3)}
+   circle(x,y,local?11.7:14,selected?"#5ad2a0":"#aac3b7");text(String(i),x,y+4.6,13,"#102f25","center");
+ }
+ text(local?(step===1?"電極電壓改變，兩顆離子移動":step===2?"視需要再冷卻短鏈":"深綠色為目標離子"):(step===3?"雷射只照 2、8；整條鏈共用振動":"深綠色為目標離子"),18,119,14,"#b8d5c7");
+ line(17,134,443,134,"#466e60",1);
+ if(step<3){text("做閘時觀察振動軌跡",22,181,18);text("白點標出振動的起始位置",22,210,14,"#bad4c6");circle(385,181,4,"white");return}
+ function trace(cx,fraction,color,label){
+   const x0=cx-24,y0=177,angle=2*Math.PI*fraction;
+   c.beginPath();for(let j=0;j<=80;j++){const a=angle*j/80,x=cx-24*Math.cos(a),y=y0-24*Math.sin(a);if(j)c.lineTo(x,y);else c.moveTo(x,y)}
+   c.strokeStyle=color;c.lineWidth=2.5;c.stroke();circle(x0,y0,4,"white");
+   const x=cx-24*Math.cos(angle),y=y0-24*Math.sin(angle);c.beginPath();c.arc(x,y,6,0,2*Math.PI);c.strokeStyle=color;c.stroke();text(label,cx,221,15,color,"center");
+ }
+ const progress=step===4?1:t*.84;
+ trace(91,progress,"#8ae4b6","目標模式");if(extra)trace(230,progress*.72,"#ffc471","額外模式");
+ const summary=step===3?"脈衝進行中":extra?"仍有殘留位移":"回到起點";
+ text(summary,443,180,16,extra?"#ffcd85":"#e3f4e8","right");
+}
+function show(animate=true){
+ cancelAnimationFrame(frame);const extra=el("extra").checked;
+ el("step").textContent=(step+1)+" / 5　"+names[step];el("prev").disabled=step===0;el("reset").disabled=step===0&&!extra;el("next").textContent=actions[step];
+ el("left").textContent=step===4&&extra?"目標模式回到了白點，額外模式卻停在別處。振動仍可能和離子的內部態糾纏，使第 2、8 顆的輸出偏離理想 Bell 態。":captions[step][0];el("right").textContent=captions[step][1];
+ const start=performance.now(),duration=animate&&!reduced.matches?(step===1?1250:step===3?1600:0):0;
+ function tick(now){const t=duration?Math.min(1,(now-start)/duration):1;paint(false,t);paint(true,t);if(t<1)frame=requestAnimationFrame(tick)}tick(start);
+}
+el("next").onclick=()=>{step=(step+1)%5;show()};el("prev").onclick=()=>{step=Math.max(0,step-1);show(false)};
+el("reset").onclick=()=>{step=0;el("extra").checked=false;show()};el("extra").onchange=()=>show();window.addEventListener("resize",()=>show(false));show();
+</script></main></body></html>
